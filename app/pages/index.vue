@@ -319,6 +319,7 @@ const workflowSteps = [
 ];
 
 function handleHeroSearch() {
-  navigateTo(authenticated.value ? "/profile" : "/register");
+  const q = searchQuery.value.trim();
+  navigateTo(q ? { path: "/jobs", query: { search: q } } : "/jobs");
 }
 </script>

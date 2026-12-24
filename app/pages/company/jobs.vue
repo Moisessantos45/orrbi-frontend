@@ -1,0 +1,892 @@
+<template>
+  <div class="space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h2 class="text-xl font-bold tracking-tight text-ink">Mis Vacantes</h2>
+        <p class="mt-0.5 text-xs text-ink-muted">
+          Publica ofertas laborales, gestiona requisitos y da seguimiento a su
+          aprobación.
+        </p>
+      </div>
+
+      <button
+        type="button"
+        class="ui-btn-primary h-10 px-4 text-xs disabled:opacity-50"
+        :disabled="!isCompanyApproved"
+        :title="
+          isCompanyApproved
+            ? 'Crear nueva vacante'
+            : 'Tu empresa debe estar aprobada para crear vacantes'
+        "
+        @click="openCreateModal"
+      >
+        <Plus class="size-4" :stroke-width="2" />
+        Nueva vacante
+      </button>
+    </div>
+
+    <div
+      v-if="!isCompanyApproved && companyProfile.id !== undefined"
+      class="rounded-2xl border border-tag-yellow-border bg-tag-yellow-bg p-4 text-xs text-tag-yellow-fg"
+    >
+      Tu empresa se encuentra en estatus
+      <strong class="capitalize">{{ companyProfile.status.name || "pendiente" }}</strong>.
+      Podrás publicar vacantes una vez que el staff universitario la apruebe.
+    </div>
+
+    <div class="ui-workspace-card space-y-4 p-5">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-end">
+        <MoleculesInputField
+          id="searchMyJobs"
+          v-model="searchQuery"
+          label="Buscar vacante"
+          type="text"
+          placeholder="Título o palabra clave..."
+          @keyup.enter="applyFilters"
+        />
+
+        <div>
+          <AtomsLabelAtom id="filterMyJobStatus" label="Estatus" />
+          <AtomsDynamicDropdown
+            v-model="statusIdFilter"
+            :options="statusFilterOptions"
+            default-label="Todos los estatus"
+            rounded-class="rounded-xl"
+            @change="applyFilters"
+          />
+        </div>
+
+        <button
+          type="button"
+          class="ui-btn-primary h-10 px-5 text-xs"
+          @click="applyFilters"
+        >
+          Buscar
+        </button>
+      </div>
+
+      <div v-if="loading" class="py-10 text-center text-xs text-ink-muted">
+        Cargando vacantes...
+      </div>
+
+      <div
+        v-else-if="myOffers.length === 0"
+        class="rounded-2xl border border-border bg-canvas py-10 text-center text-xs text-ink-muted"
+      >
+        Aún no tienes vacantes registradas.
+      </div>
+
+      <div v-else class="space-y-3">
+        <div
+          v-for="offer in myOffers"
+          :key="offer.id"
+          class="rounded-2xl border border-border bg-canvas p-4 transition-colors hover:border-brand-accent/60"
+        >
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="text-sm font-bold text-ink">{{ offer.title }}</h3>
+                <span
+                  class="rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize"
+                  :class="statusBadgeClass(offer.statusName)"
+                >
+                  {{ offer.statusName }}
+                </span>
+              </div>
+              <p class="mt-1 text-xs text-ink-muted">
+                {{ offer.modalityName }} · {{ offer.jobTypeName }} ·
+                {{ offer.vacancies }} plaza(s) · Vence: {{ offer.expirationDate }}
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                class="ui-btn-secondary h-8 px-3 text-xs"
+                @click="openRequirementsModal(offer)"
+              >
+                Requisitos
+              </button>
+              <button
+                type="button"
+                class="ui-btn-secondary h-8 px-3 text-xs"
+                @click="openLogsModal(offer)"
+              >
+                <History class="size-3.5" :stroke-width="1.8" />
+                Historial
+              </button>
+              <button
+                v-if="offer.statusName.toLowerCase() !== 'cerrada'"
+                type="button"
+                class="ui-btn-secondary h-8 px-3 text-xs"
+                @click="openEditModal(offer)"
+              >
+                <Pencil class="size-3.5" :stroke-width="1.8" />
+                Editar
+              </button>
+              <button
+                v-if="offer.statusName.toLowerCase() === 'rechazada'"
+                type="button"
+                class="ui-btn-primary h-8 px-3 text-xs"
+                @click="handleResubmit(offer)"
+              >
+                Reenviar
+              </button>
+              <button
+                v-if="offer.statusName.toLowerCase() !== 'cerrada'"
+                type="button"
+                class="ui-btn-secondary h-8 border-tag-red-border px-3 text-xs text-tag-red-fg hover:bg-tag-red-bg"
+                @click="handleCloseOffer(offer)"
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <MoleculesPageNavigator
+        :total="myPagination.total"
+        :page="myPagination.page"
+        :total-pages="myPagination.totalPages"
+        :change-page="changePage"
+      />
+    </div>
+
+    <MoleculesBaseModal
+      :hidden="formModalOpen"
+      :title="editingOfferId ? 'Editar vacante' : 'Nueva vacante'"
+      :confirm-label="editingOfferId ? 'Guardar cambios' : 'Crear vacante'"
+      width="740px"
+      :disabled="subLoading"
+      @cancel="formModalOpen = false"
+      @confirm="handleSaveOffer"
+    >
+      <div class="space-y-4">
+        <div
+          v-if="editingWasPublished"
+          class="rounded-xl border border-tag-yellow-border bg-tag-yellow-bg p-3 text-xs text-tag-yellow-fg"
+        >
+          Esta vacante está publicada. Al guardar cambios regresará a estatus
+          <strong>pendiente</strong> para nueva revisión del staff.
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <MoleculesInputField
+            id="offerTitle"
+            v-model="form.title"
+            label="Título de la vacante"
+            required
+            type="text"
+            placeholder="Desarrollador Backend Go Junior"
+            class-name="sm:col-span-2"
+          />
+
+          <div>
+            <AtomsLabelAtom id="offerModality" label="Modalidad" />
+            <AtomsDynamicDropdown
+              v-model="form.jobModalityId"
+              :options="modalityOptions"
+              default-label="Selecciona modalidad"
+              rounded-class="rounded-xl"
+            />
+          </div>
+
+          <div>
+            <AtomsLabelAtom id="offerJobType" label="Tipo de empleo" />
+            <AtomsDynamicDropdown
+              v-model="form.jobTypeId"
+              :options="jobTypeOptions"
+              default-label="Selecciona tipo"
+              rounded-class="rounded-xl"
+            />
+          </div>
+
+          <MoleculesInputField
+            id="offerSalaryMin"
+            v-model="salaryMinInput"
+            label="Salario mínimo"
+            type="number"
+            min="0"
+            placeholder="18000"
+          />
+
+          <MoleculesInputField
+            id="offerSalaryMax"
+            v-model="salaryMaxInput"
+            label="Salario máximo"
+            type="number"
+            min="0"
+            placeholder="24000"
+          />
+
+          <div>
+            <AtomsLabelAtom id="offerPeriod" label="Periodo salarial" />
+            <AtomsDynamicDropdown
+              v-model="form.salaryPeriod"
+              :options="salaryPeriodOptions"
+              default-label="Periodo"
+              rounded-class="rounded-xl"
+            />
+          </div>
+
+          <MoleculesInputField
+            id="offerVacancies"
+            v-model="vacanciesInput"
+            label="Plazas disponibles"
+            required
+            type="number"
+            min="1"
+            placeholder="1"
+          />
+
+          <MoleculesInputField
+            id="offerStart"
+            v-model="form.startTime"
+            label="Hora de inicio"
+            type="time"
+          />
+
+          <MoleculesInputField
+            id="offerEnd"
+            v-model="form.endTime"
+            label="Hora de fin"
+            type="time"
+          />
+
+          <MoleculesInputField
+            id="offerPubDate"
+            v-model="form.publicationDate"
+            label="Fecha de publicación"
+            required
+            type="date"
+          />
+
+          <MoleculesInputField
+            id="offerExpDate"
+            v-model="form.expirationDate"
+            label="Fecha de expiración"
+            required
+            type="date"
+          />
+
+          <template v-if="requiresCoordinates">
+            <MoleculesInputField
+              id="offerLat"
+              v-model="latitudeInput"
+              label="Latitud (obligatoria presencial/híbrido)"
+              required
+              type="number"
+              step="any"
+              placeholder="24.8091"
+            />
+
+            <MoleculesInputField
+              id="offerLng"
+              v-model="longitudeInput"
+              label="Longitud (obligatoria presencial/híbrido)"
+              required
+              type="number"
+              step="any"
+              placeholder="-107.3940"
+            />
+          </template>
+
+          <div class="sm:col-span-2">
+            <p class="mb-2 px-1 text-xs font-medium text-ink-secondary">
+              Audiencia (selecciona al menos una)
+            </p>
+            <div class="flex flex-wrap gap-4 text-xs text-ink-secondary">
+              <label class="flex cursor-pointer items-center gap-2">
+                <input
+                  v-model="form.forStudents"
+                  type="checkbox"
+                  class="size-4 accent-brand-primary"
+                />
+                <span>Estudiantes</span>
+              </label>
+              <label class="flex cursor-pointer items-center gap-2">
+                <input
+                  v-model="form.forGraduates"
+                  type="checkbox"
+                  class="size-4 accent-brand-primary"
+                />
+                <span>Egresados</span>
+              </label>
+              <label class="flex cursor-pointer items-center gap-2">
+                <input
+                  v-model="form.forExternals"
+                  type="checkbox"
+                  class="size-4 accent-brand-primary"
+                />
+                <span>Externos</span>
+              </label>
+              <label class="flex cursor-pointer items-center gap-2">
+                <input
+                  v-model="form.showSalary"
+                  type="checkbox"
+                  class="size-4 accent-brand-primary"
+                />
+                <span>Mostrar salario públicamente</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="sm:col-span-2">
+            <AtomsLabelAtom id="offerDesc" label="Descripción" />
+            <textarea
+              id="offerDesc"
+              v-model="form.description"
+              rows="3"
+              required
+              placeholder="Describe el puesto, objetivos y contexto del equipo"
+              class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm text-ink placeholder:text-ink-muted focus:border-brand-accent focus:outline-none"
+            />
+          </div>
+
+          <div class="sm:col-span-2">
+            <AtomsLabelAtom id="offerResp" label="Responsabilidades" />
+            <textarea
+              id="offerResp"
+              v-model="form.responsibilities"
+              rows="2"
+              placeholder="Principales actividades del puesto"
+              class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm text-ink placeholder:text-ink-muted focus:border-brand-accent focus:outline-none"
+            />
+          </div>
+
+          <MoleculesInputField
+            id="offerSkillsText"
+            v-model="form.skillsRequired"
+            label="Resumen de habilidades requeridas"
+            type="text"
+            placeholder="Go, PostgreSQL, Docker"
+            class-name="sm:col-span-2"
+          />
+
+          <MoleculesInputField
+            id="offerBenefits"
+            v-model="form.benefits"
+            label="Beneficios"
+            type="text"
+            placeholder="Prestaciones de ley y horario flexible"
+            class-name="sm:col-span-2"
+          />
+        </div>
+      </div>
+    </MoleculesBaseModal>
+
+    <MoleculesBaseModal
+      :hidden="reqModalOpen"
+      :title="`Requisitos: ${selectedOffer?.title || ''}`"
+      :hide-footer="true"
+      width="640px"
+      @cancel="reqModalOpen = false"
+    >
+      <div class="space-y-6">
+        <div class="space-y-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-ink-muted">
+            Habilidades
+          </h3>
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-end">
+            <div>
+              <AtomsLabelAtom id="reqSkill" label="Habilidad" />
+              <AtomsDynamicDropdown
+                v-model="reqSkillId"
+                :options="skillCatalogOptions"
+                default-label="Selecciona habilidad"
+                rounded-class="rounded-xl"
+              />
+            </div>
+
+            <label class="flex h-10 cursor-pointer items-center gap-2 text-xs text-ink-secondary">
+              <input
+                v-model="reqSkillMandatory"
+                type="checkbox"
+                class="size-4 accent-brand-primary"
+              />
+              <span>Obligatoria</span>
+            </label>
+
+            <button
+              type="button"
+              class="ui-btn-primary h-10 px-4 text-xs"
+              :disabled="subLoading"
+              @click="handleAddOfferSkill"
+            >
+              Agregar
+            </button>
+          </div>
+
+          <div v-if="offerSkills.length === 0" class="text-xs text-ink-muted">
+            Sin habilidades registradas.
+          </div>
+          <div v-else class="flex flex-wrap gap-2">
+            <span
+              v-for="s in offerSkills"
+              :key="s.id"
+              class="inline-flex items-center gap-2 rounded-full border border-border bg-canvas px-3 py-1 text-xs"
+            >
+              <span class="font-medium text-ink">{{ s.skillName }}</span>
+              <span
+                class="text-[10px] font-semibold"
+                :class="s.isMandatory ? 'text-brand-primary' : 'text-ink-muted'"
+              >
+                {{ s.isMandatory ? "Obligatoria" : "Deseable" }}
+              </span>
+              <button
+                type="button"
+                class="text-ink-muted hover:text-tag-red-fg"
+                @click="handleDeleteOfferSkill(s.skillId)"
+              >
+                <X class="size-3.5" :stroke-width="2" />
+              </button>
+            </span>
+          </div>
+        </div>
+
+        <div class="space-y-3 border-t border-border pt-4">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-ink-muted">
+            Idiomas
+          </h3>
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-end">
+            <div>
+              <AtomsLabelAtom id="reqLang" label="Idioma" />
+              <AtomsDynamicDropdown
+                v-model="reqLanguageId"
+                :options="languageCatalogOptions"
+                default-label="Selecciona idioma"
+                rounded-class="rounded-xl"
+              />
+            </div>
+
+            <div>
+              <AtomsLabelAtom id="reqLangLevel" label="Nivel mínimo" />
+              <AtomsDynamicDropdown
+                v-model="reqLanguageLevel"
+                :options="languageLevelOptions"
+                default-label="Nivel"
+                rounded-class="rounded-xl"
+              />
+            </div>
+
+            <button
+              type="button"
+              class="ui-btn-primary h-10 px-4 text-xs"
+              :disabled="subLoading"
+              @click="handleAddOfferLanguage"
+            >
+              Agregar
+            </button>
+          </div>
+
+          <div v-if="offerLanguages.length === 0" class="text-xs text-ink-muted">
+            Sin idiomas registrados.
+          </div>
+          <div v-else class="flex flex-wrap gap-2">
+            <span
+              v-for="l in offerLanguages"
+              :key="l.id"
+              class="inline-flex items-center gap-2 rounded-full border border-border bg-canvas px-3 py-1 text-xs"
+            >
+              <span class="font-medium text-ink">{{ l.languageName }}</span>
+              <span class="text-[11px] font-semibold text-brand-primary">
+                {{ l.minLevel }}
+              </span>
+              <button
+                type="button"
+                class="text-ink-muted hover:text-tag-red-fg"
+                @click="handleDeleteOfferLanguage(l.languageId)"
+              >
+                <X class="size-3.5" :stroke-width="2" />
+              </button>
+            </span>
+          </div>
+        </div>
+      </div>
+    </MoleculesBaseModal>
+
+    <MoleculesBaseModal
+      :hidden="logsModalOpen"
+      :title="`Historial: ${selectedOffer?.title || ''}`"
+      :hide-footer="true"
+      width="600px"
+      @cancel="logsModalOpen = false"
+    >
+      <div v-if="subLoading" class="py-8 text-center text-xs text-ink-muted">
+        Cargando historial...
+      </div>
+      <div
+        v-else-if="approvalLogs.length === 0"
+        class="py-8 text-center text-xs text-ink-muted"
+      >
+        Sin movimientos registrados aún.
+      </div>
+      <div v-else class="space-y-3">
+        <div
+          v-for="log in approvalLogs"
+          :key="log.id"
+          class="rounded-xl border border-border bg-canvas p-4 text-xs"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-semibold capitalize text-brand-primary">
+              {{ log.fromStatusName || "inicio" }} → {{ log.toStatusName }}
+            </span>
+            <span class="text-[11px] text-ink-muted">
+              {{ formatDateTime(log.createdAt) }}
+            </span>
+          </div>
+          <p v-if="log.comment" class="mt-1.5 text-ink-secondary">
+            {{ log.comment }}
+          </p>
+        </div>
+
+        <MoleculesPageNavigator
+          :total="logsPagination.total"
+          :page="logsPagination.page"
+          :total-pages="logsPagination.totalPages"
+          :change-page="changeLogsPage"
+        />
+      </div>
+    </MoleculesBaseModal>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { History, Pencil, Plus, X } from "lucide-vue-next";
+import { useToast } from "vue-toastification";
+
+definePageMeta({
+  layout: "dashboard",
+  requiresAuth: true,
+  roles: ["company"],
+});
+
+const toast = useToast();
+const companyStore = useCompanyStore();
+const jobOfferStore = useJobOfferStore();
+const catalogStore = useCatalogStore();
+
+const { profile: companyProfile } = storeToRefs(companyStore);
+const {
+  myOffers,
+  myPagination,
+  currentOffer,
+  offerSkills,
+  offerLanguages,
+  approvalLogs,
+  logsPagination,
+  loading,
+  subLoading,
+} = storeToRefs(jobOfferStore);
+const { jobModalities, jobTypes, skills, languages } = storeToRefs(catalogStore);
+
+const searchQuery = ref("");
+const statusIdFilter = ref(0);
+const currentPage = ref(1);
+
+const formModalOpen = ref(false);
+const editingOfferId = ref<number | null>(null);
+const editingWasPublished = ref(false);
+const form = reactive<JobOfferFormPayload>(
+  structuredClone(initialJobOfferFormState),
+);
+const salaryMinInput = ref<string | number>("");
+const salaryMaxInput = ref<string | number>("");
+const vacanciesInput = ref<string | number>(1);
+const latitudeInput = ref<string | number>("");
+const longitudeInput = ref<string | number>("");
+
+const selectedOffer = ref<JobOfferListItem | null>(null);
+const reqModalOpen = ref(false);
+const reqSkillId = ref(0);
+const reqSkillMandatory = ref(true);
+const reqLanguageId = ref(0);
+const reqLanguageLevel = ref("B1");
+const logsModalOpen = ref(false);
+
+const isCompanyApproved = computed(
+  () => companyProfile.value.status.name.toLowerCase() === "aprobada",
+);
+
+const statusFilterOptions: DropdownOption[] = [
+  { id: 0, label: "Todos los estatus" },
+  { id: 1, label: "Pendiente" },
+  { id: 2, label: "En revisión" },
+  { id: 3, label: "Publicada" },
+  { id: 4, label: "Rechazada" },
+  { id: 5, label: "Cerrada" },
+];
+
+const salaryPeriodOptions: DropdownOption[] = [
+  { id: "monthly", label: "Mensual" },
+  { id: "biweekly", label: "Quincenal" },
+  { id: "weekly", label: "Semanal" },
+  { id: "hourly", label: "Por hora" },
+];
+
+const languageLevelOptions: DropdownOption[] = [
+  { id: "A1", label: "A1" },
+  { id: "A2", label: "A2" },
+  { id: "B1", label: "B1" },
+  { id: "B2", label: "B2" },
+  { id: "C1", label: "C1" },
+  { id: "C2", label: "C2" },
+  { id: "Nativo", label: "Nativo" },
+];
+
+const modalityOptions = computed(() =>
+  transformToDropdownOptions(jobModalities.value, "Selecciona modalidad"),
+);
+
+const jobTypeOptions = computed(() =>
+  transformToDropdownOptions(jobTypes.value, "Selecciona tipo"),
+);
+
+const skillCatalogOptions = computed(() =>
+  transformToDropdownOptions(skills.value, "Selecciona habilidad"),
+);
+
+const languageCatalogOptions = computed(() =>
+  transformToDropdownOptions(languages.value, "Selecciona idioma"),
+);
+
+const requiresCoordinates = computed(() => {
+  const selected = jobModalities.value.find((m) => m.id === form.jobModalityId);
+  if (!selected) return false;
+  return selected.label.trim().toLowerCase() !== "remoto";
+});
+
+const statusBadgeClass = (statusName: string) => {
+  const s = statusName.toLowerCase();
+  if (s === "publicada") {
+    return "border-tag-emerald-border bg-tag-emerald-bg text-tag-emerald-fg";
+  }
+  if (s === "pendiente" || s === "en_revision") {
+    return "border-tag-yellow-border bg-tag-yellow-bg text-tag-yellow-fg";
+  }
+  return "border-tag-red-border bg-tag-red-bg text-tag-red-fg";
+};
+
+const fetchOffers = async (page = currentPage.value) => {
+  currentPage.value = page;
+  await jobOfferStore.getMyJobOffers({
+    page,
+    pageSize: 10,
+    statusId: statusIdFilter.value || undefined,
+    search: searchQuery.value,
+  });
+};
+
+const applyFilters = () => fetchOffers(1);
+const changePage = (page: number) => fetchOffers(page);
+
+const openCreateModal = () => {
+  editingOfferId.value = null;
+  editingWasPublished.value = false;
+  Object.assign(form, structuredClone(initialJobOfferFormState));
+  salaryMinInput.value = "";
+  salaryMaxInput.value = "";
+  vacanciesInput.value = 1;
+  latitudeInput.value = "";
+  longitudeInput.value = "";
+  formModalOpen.value = true;
+};
+
+const openEditModal = async (offer: JobOfferListItem) => {
+  editingOfferId.value = offer.id;
+  editingWasPublished.value = offer.statusName.toLowerCase() === "publicada";
+  const res = await jobOfferStore.getJobOfferById(offer.id);
+  if (!res.isSuccess) {
+    toast.error("No se pudo cargar el detalle de la vacante.");
+    return;
+  }
+
+  const d = currentOffer.value;
+  Object.assign(form, {
+    jobModalityId: d.modality.id,
+    jobTypeId: d.jobType.id,
+    title: d.title,
+    description: d.description,
+    salaryMin: d.salaryMin,
+    salaryMax: d.salaryMax,
+    salaryCurrency: d.salaryCurrency || "MXN",
+    salaryPeriod: d.salaryPeriod || "monthly",
+    showSalary: d.showSalary,
+    startTime: d.startTime,
+    endTime: d.endTime,
+    vacancies: d.vacancies || 1,
+    forStudents: d.forStudents,
+    forGraduates: d.forGraduates,
+    forExternals: d.forExternals,
+    latitude: d.latitude,
+    longitude: d.longitude,
+    responsibilities: d.responsibilities,
+    skillsRequired: d.skillsRequired,
+    benefits: d.benefits,
+    publicationDate: d.publicationDate,
+    expirationDate: d.expirationDate,
+  });
+
+  salaryMinInput.value = d.salaryMin ?? "";
+  salaryMaxInput.value = d.salaryMax ?? "";
+  vacanciesInput.value = d.vacancies || 1;
+  latitudeInput.value = d.latitude ?? "";
+  longitudeInput.value = d.longitude ?? "";
+  formModalOpen.value = true;
+};
+
+const handleSaveOffer = async () => {
+  if (!form.title.trim() || !form.description.trim()) {
+    toast.error("Completa título y descripción.");
+    return;
+  }
+  if (!form.jobModalityId || !form.jobTypeId) {
+    toast.error("Selecciona modalidad y tipo de empleo.");
+    return;
+  }
+  if (!form.forStudents && !form.forGraduates && !form.forExternals) {
+    toast.error("Selecciona al menos una audiencia.");
+    return;
+  }
+  if (!form.publicationDate || !form.expirationDate) {
+    toast.error("Define fecha de publicación y expiración.");
+    return;
+  }
+  if (
+    requiresCoordinates.value &&
+    (latitudeInput.value === "" || longitudeInput.value === "")
+  ) {
+    toast.error("Latitud y longitud son obligatorias para modalidad presencial o híbrida.");
+    return;
+  }
+
+  const payload: JobOfferFormPayload = {
+    ...JSON.parse(JSON.stringify(toRaw(form))),
+    salaryMin: salaryMinInput.value !== "" ? Number(salaryMinInput.value) : null,
+    salaryMax: salaryMaxInput.value !== "" ? Number(salaryMaxInput.value) : null,
+    vacancies: Number(vacanciesInput.value) || 1,
+    latitude: latitudeInput.value !== "" ? Number(latitudeInput.value) : null,
+    longitude: longitudeInput.value !== "" ? Number(longitudeInput.value) : null,
+  };
+
+  const result = editingOfferId.value
+    ? await jobOfferStore.updateJobOffer(editingOfferId.value, payload)
+    : await jobOfferStore.createJobOffer(payload);
+
+  if (result.isSuccess) {
+    formModalOpen.value = false;
+    toast.success(result.getMessage || "Vacante guardada exitosamente.");
+    await fetchOffers(currentPage.value);
+  } else {
+    toast.error(result.getError?.msg || "No se pudo guardar la vacante.");
+  }
+};
+
+const handleResubmit = async (offer: JobOfferListItem) => {
+  const result = await jobOfferStore.resubmitJobOffer(offer.id);
+  if (result.isSuccess) {
+    toast.success(result.getMessage || "Vacante reenviada a revisión.");
+    await fetchOffers(currentPage.value);
+  } else {
+    toast.error(result.getError?.msg || "No se pudo reenviar la vacante.");
+  }
+};
+
+const handleCloseOffer = async (offer: JobOfferListItem) => {
+  const result = await jobOfferStore.closeJobOffer(offer.id);
+  if (result.isSuccess) {
+    toast.success(result.getMessage || "Vacante cerrada.");
+    await fetchOffers(currentPage.value);
+  } else {
+    toast.error(result.getError?.msg || "No se pudo cerrar la vacante.");
+  }
+};
+
+const openRequirementsModal = async (offer: JobOfferListItem) => {
+  selectedOffer.value = offer;
+  reqModalOpen.value = true;
+  await Promise.allSettled([
+    catalogStore.getSkills(),
+    catalogStore.getLanguages(),
+    jobOfferStore.getOfferSkills(offer.id),
+    jobOfferStore.getOfferLanguages(offer.id),
+  ]);
+};
+
+const handleAddOfferSkill = async () => {
+  if (!selectedOffer.value || !reqSkillId.value) {
+    toast.error("Selecciona una habilidad.");
+    return;
+  }
+  const res = await jobOfferStore.addOfferSkill(
+    selectedOffer.value.id,
+    reqSkillId.value,
+    reqSkillMandatory.value,
+  );
+  if (res.isSuccess) {
+    reqSkillId.value = 0;
+    toast.success("Habilidad agregada.");
+  } else {
+    toast.error(res.getError?.msg || "No se pudo agregar.");
+  }
+};
+
+const handleDeleteOfferSkill = async (skillId: number) => {
+  if (!selectedOffer.value) return;
+  const res = await jobOfferStore.deleteOfferSkill(
+    selectedOffer.value.id,
+    skillId,
+  );
+  if (res.isSuccess) toast.success("Habilidad eliminada.");
+  else toast.error(res.getError?.msg || "No se pudo eliminar.");
+};
+
+const handleAddOfferLanguage = async () => {
+  if (!selectedOffer.value || !reqLanguageId.value) {
+    toast.error("Selecciona un idioma.");
+    return;
+  }
+  const res = await jobOfferStore.addOfferLanguage(
+    selectedOffer.value.id,
+    reqLanguageId.value,
+    reqLanguageLevel.value,
+  );
+  if (res.isSuccess) {
+    reqLanguageId.value = 0;
+    toast.success("Idioma agregado.");
+  } else {
+    toast.error(res.getError?.msg || "No se pudo agregar.");
+  }
+};
+
+const handleDeleteOfferLanguage = async (languageId: number) => {
+  if (!selectedOffer.value) return;
+  const res = await jobOfferStore.deleteOfferLanguage(
+    selectedOffer.value.id,
+    languageId,
+  );
+  if (res.isSuccess) toast.success("Idioma eliminado.");
+  else toast.error(res.getError?.msg || "No se pudo eliminar.");
+};
+
+const openLogsModal = async (offer: JobOfferListItem) => {
+  selectedOffer.value = offer;
+  logsModalOpen.value = true;
+  await jobOfferStore.getMyOfferApprovalLogs(offer.id, 1, 10);
+};
+
+const changeLogsPage = async (page: number) => {
+  if (!selectedOffer.value) return;
+  await jobOfferStore.getMyOfferApprovalLogs(selectedOffer.value.id, page, 10);
+};
+
+onMounted(async () => {
+  await Promise.allSettled([
+    companyStore.getProfile(),
+    catalogStore.getJobModalities(),
+    catalogStore.getJobTypes(),
+    fetchOffers(1),
+  ]);
+});
+</script>

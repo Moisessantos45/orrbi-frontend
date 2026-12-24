@@ -1,0 +1,183 @@
+interface JobOfferCompanySummary {
+  id: number;
+  commercialName: string;
+  logoUrl: string;
+}
+
+interface JobOfferSkill {
+  id: number;
+  skillId: number;
+  skillName: string;
+  category: string;
+  isMandatory: boolean;
+}
+
+interface JobOfferLanguage {
+  id: number;
+  languageId: number;
+  languageName: string;
+  minLevel: string;
+  minLevelRank: number;
+}
+
+interface JobOfferApprovalLog {
+  id: number;
+  jobOfferId: number;
+  fromStatusName: string;
+  toStatusName: string;
+  reviewedByEmail: string;
+  reviewedByName: string;
+  comment: string;
+  createdAt: string;
+}
+
+interface JobOfferListItem {
+  id: number;
+  companyId: number;
+  companyName: string;
+  companyLogoUrl: string;
+  statusId: number;
+  statusName: string;
+  modalityId: number;
+  modalityName: string;
+  jobTypeId: number;
+  jobTypeName: string;
+  title: string;
+  salaryMin: number | null;
+  salaryMax: number | null;
+  salaryCurrency: string;
+  salaryPeriod: string;
+  showSalary: boolean;
+  vacancies: number;
+  forStudents: boolean;
+  forGraduates: boolean;
+  forExternals: boolean;
+  latitude: number | null;
+  longitude: number | null;
+  publicationDate: string;
+  expirationDate: string;
+  createdAt: string;
+}
+
+interface JobOfferDetail {
+  id?: number;
+  company: JobOfferCompanySummary;
+  status: BaseEntity;
+  modality: BaseEntity;
+  jobType: BaseEntity;
+  title: string;
+  description: string;
+  salaryMin: number | null;
+  salaryMax: number | null;
+  salaryCurrency: string;
+  salaryPeriod: string;
+  showSalary: boolean;
+  startTime: string;
+  endTime: string;
+  vacancies: number;
+  forStudents: boolean;
+  forGraduates: boolean;
+  forExternals: boolean;
+  latitude: number | null;
+  longitude: number | null;
+  responsibilities: string;
+  skillsRequired: string;
+  benefits: string;
+  publicationDate: string;
+  expirationDate: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface JobOfferFormPayload {
+  jobModalityId: number;
+  jobTypeId: number;
+  title: string;
+  description: string;
+  salaryMin: number | null;
+  salaryMax: number | null;
+  salaryCurrency: string;
+  salaryPeriod: string;
+  showSalary: boolean;
+  startTime: string;
+  endTime: string;
+  vacancies: number;
+  forStudents: boolean;
+  forGraduates: boolean;
+  forExternals: boolean;
+  latitude: number | null;
+  longitude: number | null;
+  responsibilities: string;
+  skillsRequired: string;
+  benefits: string;
+  publicationDate: string;
+  expirationDate: string;
+  skills?: { skillId: number; isMandatory: boolean }[];
+  languages?: { languageId: number; minLevel: string }[];
+}
+
+const initialJobOfferDetailState: JobOfferDetail = {
+  id: undefined,
+  company: { id: 0, commercialName: "", logoUrl: "" },
+  status: { id: 0, name: "" },
+  modality: { id: 0, name: "" },
+  jobType: { id: 0, name: "" },
+  title: "",
+  description: "",
+  salaryMin: null,
+  salaryMax: null,
+  salaryCurrency: "MXN",
+  salaryPeriod: "monthly",
+  showSalary: true,
+  startTime: "",
+  endTime: "",
+  vacancies: 1,
+  forStudents: true,
+  forGraduates: true,
+  forExternals: false,
+  latitude: null,
+  longitude: null,
+  responsibilities: "",
+  skillsRequired: "",
+  benefits: "",
+  publicationDate: "",
+  expirationDate: "",
+  createdAt: "",
+  updatedAt: "",
+};
+
+const initialJobOfferFormState: JobOfferFormPayload = {
+  jobModalityId: 0,
+  jobTypeId: 0,
+  title: "",
+  description: "",
+  salaryMin: null,
+  salaryMax: null,
+  salaryCurrency: "MXN",
+  salaryPeriod: "monthly",
+  showSalary: true,
+  startTime: "09:00",
+  endTime: "18:00",
+  vacancies: 1,
+  forStudents: true,
+  forGraduates: true,
+  forExternals: false,
+  latitude: null,
+  longitude: null,
+  responsibilities: "",
+  skillsRequired: "",
+  benefits: "",
+  publicationDate: "",
+  expirationDate: "",
+};
+
+export { initialJobOfferDetailState, initialJobOfferFormState };
+export type {
+  JobOfferApprovalLog,
+  JobOfferCompanySummary,
+  JobOfferDetail,
+  JobOfferFormPayload,
+  JobOfferLanguage,
+  JobOfferListItem,
+  JobOfferSkill,
+};
