@@ -28,6 +28,12 @@ interface StaffCompanyListItem {
   createdAt: string;
 }
 
+interface StaffCompanyDetail extends CompanyProfile {
+  createdByEmail: string;
+  reviewedById: number | null;
+  reviewedByName: string;
+}
+
 interface StaffCompanyPagination extends Pagination {
   statusId: number;
   search: string;
@@ -111,6 +117,13 @@ const initialRegisterStaffCompanyState: RegisterStaffCompanyPayload = {
   approvalComment: "",
 };
 
+const initialStaffCompanyDetailState: StaffCompanyDetail = {
+  ...initialCompanyProfileState,
+  createdByEmail: "",
+  reviewedById: null,
+  reviewedByName: "",
+};
+
 const initialStaffCompanyPagination: StaffCompanyPagination = {
   ...initialPaginationState,
   statusId: 0,
@@ -120,12 +133,14 @@ const initialStaffCompanyPagination: StaffCompanyPagination = {
 export {
   initialRegisterStaffCompanyState,
   initialRegisterStaffState,
+  initialStaffCompanyDetailState,
   initialStaffCompanyPagination,
   initialStaffProfileState,
 };
 export type {
   RegisterStaffCompanyPayload,
   RegisterStaffPayload,
+  StaffCompanyDetail,
   StaffCompanyListItem,
   StaffCompanyPagination,
   StaffProfile,

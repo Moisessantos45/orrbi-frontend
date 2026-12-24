@@ -68,7 +68,14 @@
                   </p>
                 </td>
                 <td class="px-3 py-3 text-ink-secondary">
-                  {{ offer.companyName }}
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-1.5 text-left font-medium text-brand-primary underline-offset-2 hover:underline"
+                    @click="openCompanyDetail(offer.companyId)"
+                  >
+                    <Building2 class="size-3.5 shrink-0" :stroke-width="1.8" />
+                    <span>{{ offer.companyName }}</span>
+                  </button>
                 </td>
                 <td class="px-3 py-3 text-ink-secondary">
                   {{ offer.modalityName }} · {{ offer.jobTypeName }}
@@ -123,7 +130,14 @@
                   {{ offer.title }}
                 </p>
                 <p class="truncate text-xs text-ink-muted">
-                  {{ offer.companyName }}
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-1 font-medium text-brand-primary underline-offset-2 hover:underline"
+                    @click="openCompanyDetail(offer.companyId)"
+                  >
+                    <Building2 class="size-3 shrink-0" :stroke-width="1.8" />
+                    <span>{{ offer.companyName }}</span>
+                  </button>
                 </p>
               </div>
               <span
@@ -173,6 +187,13 @@
         :change-page="changePage"
       />
     </div>
+
+    <StaffCompanyDetailModal
+      :open="companyDetailModalOpen"
+      :loading="companyDetailLoading"
+      :company="companyDetail"
+      @close="companyDetailModalOpen = false"
+    />
 
     <MoleculesBaseModal
       :hidden="reviewModalOpen"
@@ -264,7 +285,7 @@
 </template>
 
 <script setup lang="ts">
-import { History } from "lucide-vue-next";
+import { Building2, History } from "lucide-vue-next";
 import { useToast } from "vue-toastification";
 
 definePageMeta({
@@ -277,6 +298,7 @@ const route = useRoute();
 const router = useRouter();
 const toast = useToast();
 const jobOfferStore = useJobOfferStore();
+const staffStore = useStaffStore();
 const {
   staffOffers,
   staffPaginated,
@@ -285,6 +307,8 @@ const {
   loading,
   subLoading,
 } = storeToRefs(jobOfferStore);
+const { companyDetail, detailLoading: companyDetailLoading } =
+  storeToRefs(staffStore);
 
 let searchTimer: ReturnType<typeof setTimeout>;
 
@@ -293,6 +317,7 @@ const reviewModalOpen = ref(false);
 const reviewStatus = ref("publicada");
 const reviewComment = ref("");
 const logsModalOpen = ref(false);
+const companyDetailModalOpen = ref(false);
 
 const statusFilterOptions: DropdownOption[] = [
   { id: 0, label: "Todos los estatus" },
@@ -385,6 +410,17 @@ const handleSubmitReview = async () => {
     await jobOfferStore.getStaffJobOffers();
   } else {
     toast.error(result.getError?.msg || "No se pudo registrar la revisión.");
+  }
+};
+
+const openCompanyDetail = async (companyId: number) => {
+  if (!companyId) return;
+  companyDetailModalOpen.value = true;
+  const result = await staffStore.getCompanyById(companyId);
+  if (!result.isSuccess) {
+    toast.error(
+      result.getError?.msg || "No se pudo cargar el detalle de la empresa.",
+    );
   }
 };
 

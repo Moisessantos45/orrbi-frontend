@@ -1,10 +1,12 @@
 export const useStaffStore = defineStore("staff", () => {
   const { exec, loading } = useApiResult();
   const { exec: execSub, loading: subLoading } = useApiResult();
+  const { exec: execDetail, loading: detailLoading } = useApiResult();
 
   const profile = ref<StaffProfile>(structuredClone(initialStaffProfileState));
   const users = ref<StaffProfile[]>([]);
   const companies = ref<StaffCompanyListItem[]>([]);
+  const companyDetail = ref<StaffCompanyDetail | null>(null);
   const paginated = reactive<StaffCompanyPagination>(
     structuredClone(initialStaffCompanyPagination),
   );
@@ -17,6 +19,7 @@ export const useStaffStore = defineStore("staff", () => {
     profile.value = structuredClone(initialStaffProfileState);
     users.value = [];
     companies.value = [];
+    companyDetail.value = null;
     Object.assign(paginated, structuredClone(initialStaffCompanyPagination));
     companyApprovalLogs.value = [];
     Object.assign(
@@ -173,6 +176,23 @@ export const useStaffStore = defineStore("staff", () => {
     });
   };
 
+  const getCompanyById = async (id: number) => {
+    companyDetail.value = null;
+    return await execDetail(() => apiAuth.get(`/staff/companies/${id}`), {
+      mapper(res) {
+        const extractedData = res.data?.data ?? null;
+        if (!extractedData) {
+          throw new Error("No se encontró el detalle de la empresa.");
+        }
+        return mapperStaffCompanyDetail(extractedData);
+      },
+      onSuccess: (data) => {
+        companyDetail.value = data;
+      },
+      onError: (_) => {},
+    });
+  };
+
   const registerCompany = async (payload: RegisterStaffCompanyPayload) => {
     const result = await execSub(
       () =>
@@ -238,11 +258,13 @@ export const useStaffStore = defineStore("staff", () => {
     profile,
     users,
     companies,
+    companyDetail,
     paginated,
     companyApprovalLogs,
     approvalLogsPagination,
     loading,
     subLoading,
+    detailLoading,
     resetState,
     getProfile,
     updateProfile,
@@ -252,6 +274,7 @@ export const useStaffStore = defineStore("staff", () => {
     registerStaff,
     updateUserStatus,
     getCompanies,
+    getCompanyById,
     registerCompany,
     reviewCompany,
     getCompanyApprovalLogs,

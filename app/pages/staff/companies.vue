@@ -101,6 +101,14 @@
                     <button
                       type="button"
                       class="ui-btn-secondary h-8 px-3 text-xs"
+                      @click="openDetailModal(company)"
+                    >
+                      <Eye class="size-3.5" :stroke-width="1.8" />
+                      Ver detalles
+                    </button>
+                    <button
+                      type="button"
+                      class="ui-btn-secondary h-8 px-3 text-xs"
                       @click="openLogsModal(company)"
                     >
                       <History class="size-3.5" :stroke-width="1.8" />
@@ -150,7 +158,15 @@
               </p>
             </div>
 
-            <div class="flex items-center gap-2 pt-1">
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <button
+                type="button"
+                class="ui-btn-secondary h-9 flex-1 text-xs"
+                @click="openDetailModal(company)"
+              >
+                <Eye class="size-3.5" :stroke-width="1.8" />
+                Detalles
+              </button>
               <button
                 type="button"
                 class="ui-btn-secondary h-9 flex-1 text-xs"
@@ -178,6 +194,13 @@
         :change-page="changePage"
       />
     </div>
+
+    <StaffCompanyDetailModal
+      :open="detailModalOpen"
+      :loading="detailLoading"
+      :company="companyDetail"
+      @close="detailModalOpen = false"
+    />
 
     <MoleculesBaseModal
       :hidden="reviewModalOpen"
@@ -461,7 +484,7 @@
 </template>
 
 <script setup lang="ts">
-import { Building2, History } from "lucide-vue-next";
+import { Building2, Eye, History } from "lucide-vue-next";
 import { useToast } from "vue-toastification";
 
 definePageMeta({
@@ -478,11 +501,13 @@ const catalogStore = useCatalogStore();
 
 const {
   companies,
+  companyDetail,
   paginated,
   companyApprovalLogs,
   approvalLogsPagination,
   loading,
   subLoading,
+  detailLoading,
 } = storeToRefs(staffStore);
 const {
   countries,
@@ -503,6 +528,7 @@ const reviewModalOpen = ref(false);
 const reviewStatus = ref("en_revision");
 const reviewComment = ref("");
 
+const detailModalOpen = ref(false);
 const logsModalOpen = ref(false);
 const createModalOpen = ref(false);
 const createForm = reactive<RegisterStaffCompanyPayload>(
@@ -616,6 +642,17 @@ const handleSubmitReview = async () => {
     await staffStore.getCompanies();
   } else {
     toast.error(result.getError?.msg || "No se pudo registrar la revisión.");
+  }
+};
+
+const openDetailModal = async (company: StaffCompanyListItem) => {
+  selectedCompany.value = company;
+  detailModalOpen.value = true;
+  const result = await staffStore.getCompanyById(company.id);
+  if (!result.isSuccess) {
+    toast.error(
+      result.getError?.msg || "No se pudo cargar el detalle de la empresa.",
+    );
   }
 };
 

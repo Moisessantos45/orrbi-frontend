@@ -61,6 +61,17 @@ const mapperStaffCompanyListItem = (
   };
 };
 
+const mapperStaffCompanyDetail = (
+  data: Record<string, unknown>,
+): StaffCompanyDetail => {
+  return {
+    ...mapperCompanyProfile(data),
+    createdByEmail: getString(data.created_by_email),
+    reviewedById: getNullableNumber(data.reviewed_by_id),
+    reviewedByName: getString(data.reviewed_by_name),
+  };
+};
+
 const registerStaffToJson = (
   data: RegisterStaffPayload,
 ): Record<string, unknown> => {
@@ -101,6 +112,7 @@ const registerStaffCompanyToJson = (
 };
 
 export {
+  mapperStaffCompanyDetail,
   mapperStaffCompanyListItem,
   mapperStaffProfile,
   registerStaffCompanyToJson,
