@@ -21,6 +21,11 @@ export default defineNuxtConfig({
                 test: /lucide-vue-next/,
                 priority: 25,
               },
+                            {
+                name: "leaflet",
+                test: /leaflet/,
+                priority: 30,
+              },
               {
                 name: "vue-vendor",
                 test: /[/\\]node_modules[/\\](@vue|vue|vue-router|pinia|@pinia)/,
@@ -47,13 +52,13 @@ export default defineNuxtConfig({
       "helpers/**",
     ],
   },
-  css: ["@/assets/css/style.css"],
+  css: ["leaflet/dist/leaflet.css","@/assets/css/style.css"],
   runtimeConfig: {
     public: {
       apiBase:
-        process.env.NUXT_PUBLIC_API_BASE || "http://localhost:4112/api/v1",
+        process.env.NUXT_PUBLIC_API_BASE || "http://localhost:4113/api/v1",
       apiBaseAuth:
-        process.env.NUXT_PUBLIC_API_AUTH_BASE || "http://localhost:4112/api/v1",
+        process.env.NUXT_PUBLIC_API_AUTH_BASE || "http://localhost:4113/api/v1",
     },
   },
 })
