@@ -206,9 +206,15 @@
           <AtomsDynamicDropdown
             v-model="form.countryId"
             :options="countryOptions"
+            :has-more="hasMoreCountries"
+            :loading-more="countriesLoading"
+            :searchable="true"
+            search-placeholder="Buscar país..."
             default-label="Selecciona un país"
             rounded-class="rounded-xl"
             @change="handleCountryChange"
+            @load-more="catalogStore.loadMoreCountries()"
+            @search="(q) => catalogStore.getCountries(q)"
           />
         </div>
 
@@ -218,9 +224,15 @@
             v-model="form.stateId"
             :options="stateOptions"
             :disabled="!form.countryId"
+            :has-more="hasMoreStates"
+            :loading-more="statesLoading"
+            :searchable="true"
+            search-placeholder="Buscar estado..."
             default-label="Selecciona un estado"
             rounded-class="rounded-xl"
             @change="handleStateChange"
+            @load-more="catalogStore.loadMoreStates()"
+            @search="(q) => catalogStore.getStates(form.countryId, q)"
           />
         </div>
 
@@ -230,8 +242,14 @@
             v-model="form.cityId"
             :options="cityOptions"
             :disabled="!form.stateId"
+            :has-more="hasMoreCities"
+            :loading-more="citiesLoading"
+            :searchable="true"
+            search-placeholder="Buscar ciudad..."
             default-label="Selecciona una ciudad"
             rounded-class="rounded-xl"
+            @load-more="catalogStore.loadMoreCities()"
+            @search="(q) => catalogStore.getCities(form.stateId, q)"
           />
         </div>
 
@@ -429,8 +447,14 @@
             <AtomsDynamicDropdown
               v-model="newSkillId"
               :options="skillCatalogOptions"
+              :has-more="hasMoreSkills"
+              :loading-more="skillsLoading"
+              :searchable="true"
+              search-placeholder="Buscar habilidad..."
               default-label="Selecciona una habilidad"
               rounded-class="rounded-xl"
+              @load-more="catalogStore.loadMoreSkills()"
+              @search="(q) => catalogStore.getSkills({ q })"
             />
           </div>
 
@@ -713,6 +737,14 @@ const {
   jobTypes,
   skills: catalogSkills,
   languages: catalogLanguages,
+  hasMoreCountries,
+  hasMoreStates,
+  hasMoreCities,
+  hasMoreSkills,
+  countriesLoading,
+  statesLoading,
+  citiesLoading,
+  skillsLoading,
 } = storeToRefs(catalogStore);
 
 const form = reactive<CandidateProfile>(

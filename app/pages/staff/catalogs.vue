@@ -47,9 +47,15 @@
           <AtomsDynamicDropdown
             v-model="paginated.countryId"
             :options="countryOptions"
+            :has-more="hasMoreCountries"
+            :loading-more="countriesLoading"
+            :searchable="true"
+            search-placeholder="Buscar país..."
             default-label="Todos los países"
             rounded-class="rounded-xl"
             @change="handleFilterCountryChange"
+            @load-more="catalogStore.loadMoreCountries()"
+            @search="(q) => catalogStore.getCountries(q)"
           />
         </div>
 
@@ -59,9 +65,15 @@
             v-model="paginated.stateId"
             :options="stateOptions"
             :disabled="!paginated.countryId"
+            :has-more="hasMoreStates"
+            :loading-more="statesLoading"
+            :searchable="true"
+            search-placeholder="Buscar estado..."
             default-label="Todos los estados"
             rounded-class="rounded-xl"
             @change="changePage(1)"
+            @load-more="catalogStore.loadMoreStates()"
+            @search="(q) => catalogStore.getStates(paginated.countryId, q)"
           />
         </div>
 
@@ -277,9 +289,15 @@
           <AtomsDynamicDropdown
             v-model="modalCountryId"
             :options="countryOptions"
+            :has-more="hasMoreCountries"
+            :loading-more="countriesLoading"
+            :searchable="true"
+            search-placeholder="Buscar país..."
             default-label="Selecciona un país"
             rounded-class="rounded-xl"
             @change="handleModalCountryChange"
+            @load-more="catalogStore.loadMoreCountries()"
+            @search="(q) => catalogStore.getCountries(q)"
           />
         </div>
 
@@ -289,8 +307,14 @@
             v-model="modalStateId"
             :options="stateOptions"
             :disabled="!modalCountryId"
+            :has-more="hasMoreStates"
+            :loading-more="statesLoading"
+            :searchable="true"
+            search-placeholder="Buscar estado..."
             default-label="Selecciona un estado"
             rounded-class="rounded-xl"
+            @load-more="catalogStore.loadMoreStates()"
+            @search="(q) => catalogStore.getStates(modalCountryId, q)"
           />
         </div>
 
@@ -341,8 +365,18 @@ const route = useRoute();
 const router = useRouter();
 const toast = useToast();
 const catalogStore = useCatalogStore();
-const { adminItems, paginated, adminLoading, countries, states, faculties } =
-  storeToRefs(catalogStore);
+const {
+  adminItems,
+  paginated,
+  adminLoading,
+  countries,
+  states,
+  faculties,
+  hasMoreCountries,
+  hasMoreStates,
+  countriesLoading,
+  statesLoading,
+} = storeToRefs(catalogStore);
 
 const resourceTabs: { key: CatalogResource; label: string }[] = [
   { key: "countries", label: "Países" },

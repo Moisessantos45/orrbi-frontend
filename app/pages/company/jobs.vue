@@ -409,8 +409,14 @@
               <AtomsDynamicDropdown
                 v-model="reqSkillId"
                 :options="skillCatalogOptions"
+                :has-more="hasMoreSkills"
+                :loading-more="skillsLoading"
+                :searchable="true"
+                search-placeholder="Buscar habilidad..."
                 default-label="Selecciona habilidad"
                 rounded-class="rounded-xl"
+                @load-more="catalogStore.loadMoreSkills()"
+                @search="(q) => catalogStore.getSkills({ q })"
               />
             </div>
 
@@ -630,7 +636,14 @@ const {
   loading,
   subLoading,
 } = storeToRefs(jobOfferStore);
-const { jobModalities, jobTypes, skills, languages } = storeToRefs(catalogStore);
+const {
+  jobModalities,
+  jobTypes,
+  skills,
+  languages,
+  hasMoreSkills,
+  skillsLoading,
+} = storeToRefs(catalogStore);
 
 let searchTimer: ReturnType<typeof setTimeout>;
 

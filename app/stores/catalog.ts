@@ -1,6 +1,25 @@
+const mergeUniqueOptions = (
+  current: BaseDropdownOption[],
+  incoming: BaseDropdownOption[],
+): BaseDropdownOption[] => {
+  const existingIds = new Set(current.map((item) => item.id));
+  const merged = [...current];
+  for (const item of incoming) {
+    if (!existingIds.has(item.id)) {
+      existingIds.add(item.id);
+      merged.push(item);
+    }
+  }
+  return merged;
+};
+
 export const useCatalogStore = defineStore("catalog", () => {
   const { exec, loading } = useApiResult();
   const { exec: execAdmin, loading: adminLoading } = useApiResult();
+  const { exec: execCountries, loading: countriesLoading } = useApiResult();
+  const { exec: execStates, loading: statesLoading } = useApiResult();
+  const { exec: execCities, loading: citiesLoading } = useApiResult();
+  const { exec: execSkills, loading: skillsLoading } = useApiResult();
 
   const countries = ref<BaseDropdownOption[]>([]);
   const states = ref<BaseDropdownOption[]>([]);
@@ -16,6 +35,46 @@ export const useCatalogStore = defineStore("catalog", () => {
   const adminItems = ref<CatalogAdminItem[]>([]);
   const paginated = reactive<CatalogPagination>(
     structuredClone(initialCatalogPagination),
+  );
+
+  const countriesMeta = reactive<Pagination>({
+    ...structuredClone(initialPaginationState),
+    pageSize: 20,
+  });
+  const countriesSearch = ref("");
+
+  const statesMeta = reactive<Pagination>({
+    ...structuredClone(initialPaginationState),
+    pageSize: 20,
+  });
+  const statesCountryId = ref(0);
+  const statesSearch = ref("");
+
+  const citiesMeta = reactive<Pagination>({
+    ...structuredClone(initialPaginationState),
+    pageSize: 20,
+  });
+  const citiesStateId = ref(0);
+  const citiesSearch = ref("");
+
+  const skillsMeta = reactive<Pagination>({
+    ...structuredClone(initialPaginationState),
+    pageSize: 20,
+  });
+  const skillsSearch = ref("");
+  const skillsCategory = ref("");
+
+  const hasMoreCountries = computed(
+    () => countriesMeta.page < countriesMeta.totalPages,
+  );
+  const hasMoreStates = computed(
+    () => statesMeta.page < statesMeta.totalPages,
+  );
+  const hasMoreCities = computed(
+    () => citiesMeta.page < citiesMeta.totalPages,
+  );
+  const hasMoreSkills = computed(
+    () => skillsMeta.page < skillsMeta.totalPages,
   );
 
   const fetchCatalog = async (
@@ -40,51 +99,245 @@ export const useCatalogStore = defineStore("catalog", () => {
     });
   };
 
-  const getCountries = (search?: string) =>
-    fetchCatalog(
-      "/catalogs/countries",
-      countries,
-      "Error al obtener los países.",
-      {
-        page: 1,
-        page_size: 100,
-        ...(search?.trim() ? { search: search.trim() } : {}),
-      },
-    );
+  const getCountries = async (search = "") => {
+    countriesSearch.value = search;
+    countriesMeta.page = 1;
 
-  const getStates = (countryId?: number, search?: string) => {
-    if (!countryId) {
-      states.value = [];
-      cities.value = [];
-      return Promise.resolve(Result.ok<BaseDropdownOption[]>([]));
-    }
-    return fetchCatalog(
-      "/catalogs/states",
-      states,
-      "Error al obtener los estados.",
+    return await execCountries(
+      () =>
+        apiPublic.get("/catalogs/countries", {
+          params: {
+            page: 1,
+            page_size: countriesMeta.pageSize,
+            ...(search.trim() ? { search: search.trim() } : {}),
+          },
+        }),
       {
-        country_id: countryId,
-        page: 1,
-        page_size: 100,
-        ...(search?.trim() ? { search: search.trim() } : {}),
+        mapper(res) {
+          const list = Array.isArray(res.data?.data) ? res.data.data : [];
+          const meta = res.data?.paginate
+            ? mapperPagination(res.data.paginate)
+            : { total: list.length, totalPages: 1, page: 1, pageSize: 20 };
+          return {
+            items: list.map(mapperGenericDropdownOption),
+            meta,
+          };
+        },
+        onSuccess: ({ items, meta }) => {
+          countries.value = items;
+          Object.assign(countriesMeta, meta);
+        },
+        onError: (_) => {},
       },
     );
   };
 
-  const getCities = (stateId?: number, search?: string) => {
+  const loadMoreCountries = async () => {
+    if (countriesLoading.value || !hasMoreCountries.value) return;
+    const nextPage = countriesMeta.page + 1;
+
+    return await execCountries(
+      () =>
+        apiPublic.get("/catalogs/countries", {
+          params: {
+            page: nextPage,
+            page_size: countriesMeta.pageSize,
+            ...(countriesSearch.value.trim()
+              ? { search: countriesSearch.value.trim() }
+              : {}),
+          },
+        }),
+      {
+        mapper(res) {
+          const list = Array.isArray(res.data?.data) ? res.data.data : [];
+          const meta = res.data?.paginate
+            ? mapperPagination(res.data.paginate)
+            : {
+                total: countries.value.length + list.length,
+                totalPages: nextPage,
+                page: nextPage,
+                pageSize: countriesMeta.pageSize,
+              };
+          return {
+            items: list.map(mapperGenericDropdownOption),
+            meta,
+          };
+        },
+        onSuccess: ({ items, meta }) => {
+          countries.value = mergeUniqueOptions(countries.value, items);
+          Object.assign(countriesMeta, meta);
+        },
+        onError: (_) => {},
+      },
+    );
+  };
+
+  const getStates = async (countryId?: number, search = "") => {
+    statesCountryId.value = countryId ?? 0;
+    statesSearch.value = search;
+    statesMeta.page = 1;
+
+    if (!countryId) {
+      states.value = [];
+      cities.value = [];
+      Object.assign(statesMeta, { total: 0, totalPages: 1, page: 1, pageSize: 20 });
+      Object.assign(citiesMeta, { total: 0, totalPages: 1, page: 1, pageSize: 20 });
+      return Result.ok<BaseDropdownOption[]>([]);
+    }
+
+    return await execStates(
+      () =>
+        apiPublic.get("/catalogs/states", {
+          params: {
+            country_id: countryId,
+            page: 1,
+            page_size: statesMeta.pageSize,
+            ...(search.trim() ? { search: search.trim() } : {}),
+          },
+        }),
+      {
+        mapper(res) {
+          const list = Array.isArray(res.data?.data) ? res.data.data : [];
+          const meta = res.data?.paginate
+            ? mapperPagination(res.data.paginate)
+            : { total: list.length, totalPages: 1, page: 1, pageSize: 20 };
+          return {
+            items: list.map(mapperGenericDropdownOption),
+            meta,
+          };
+        },
+        onSuccess: ({ items, meta }) => {
+          states.value = items;
+          Object.assign(statesMeta, meta);
+        },
+        onError: (_) => {},
+      },
+    );
+  };
+
+  const loadMoreStates = async () => {
+    if (statesLoading.value || !hasMoreStates.value || !statesCountryId.value) {
+      return;
+    }
+    const nextPage = statesMeta.page + 1;
+
+    return await execStates(
+      () =>
+        apiPublic.get("/catalogs/states", {
+          params: {
+            country_id: statesCountryId.value,
+            page: nextPage,
+            page_size: statesMeta.pageSize,
+            ...(statesSearch.value.trim()
+              ? { search: statesSearch.value.trim() }
+              : {}),
+          },
+        }),
+      {
+        mapper(res) {
+          const list = Array.isArray(res.data?.data) ? res.data.data : [];
+          const meta = res.data?.paginate
+            ? mapperPagination(res.data.paginate)
+            : {
+                total: states.value.length + list.length,
+                totalPages: nextPage,
+                page: nextPage,
+                pageSize: statesMeta.pageSize,
+              };
+          return {
+            items: list.map(mapperGenericDropdownOption),
+            meta,
+          };
+        },
+        onSuccess: ({ items, meta }) => {
+          states.value = mergeUniqueOptions(states.value, items);
+          Object.assign(statesMeta, meta);
+        },
+        onError: (_) => {},
+      },
+    );
+  };
+
+  const getCities = async (stateId?: number, search = "") => {
+    citiesStateId.value = stateId ?? 0;
+    citiesSearch.value = search;
+    citiesMeta.page = 1;
+
     if (!stateId) {
       cities.value = [];
-      return Promise.resolve(Result.ok<BaseDropdownOption[]>([]));
+      Object.assign(citiesMeta, { total: 0, totalPages: 1, page: 1, pageSize: 20 });
+      return Result.ok<BaseDropdownOption[]>([]);
     }
-    return fetchCatalog(
-      "/catalogs/cities",
-      cities,
-      "Error al obtener las ciudades.",
+
+    return await execCities(
+      () =>
+        apiPublic.get("/catalogs/cities", {
+          params: {
+            state_id: stateId,
+            page: 1,
+            page_size: citiesMeta.pageSize,
+            ...(search.trim() ? { search: search.trim() } : {}),
+          },
+        }),
       {
-        state_id: stateId,
-        page: 1,
-        page_size: 100,
-        ...(search?.trim() ? { search: search.trim() } : {}),
+        mapper(res) {
+          const list = Array.isArray(res.data?.data) ? res.data.data : [];
+          const meta = res.data?.paginate
+            ? mapperPagination(res.data.paginate)
+            : { total: list.length, totalPages: 1, page: 1, pageSize: 20 };
+          return {
+            items: list.map(mapperGenericDropdownOption),
+            meta,
+          };
+        },
+        onSuccess: ({ items, meta }) => {
+          cities.value = items;
+          Object.assign(citiesMeta, meta);
+        },
+        onError: (_) => {},
+      },
+    );
+  };
+
+  const loadMoreCities = async () => {
+    if (citiesLoading.value || !hasMoreCities.value || !citiesStateId.value) {
+      return;
+    }
+    const nextPage = citiesMeta.page + 1;
+
+    return await execCities(
+      () =>
+        apiPublic.get("/catalogs/cities", {
+          params: {
+            state_id: citiesStateId.value,
+            page: nextPage,
+            page_size: citiesMeta.pageSize,
+            ...(citiesSearch.value.trim()
+              ? { search: citiesSearch.value.trim() }
+              : {}),
+          },
+        }),
+      {
+        mapper(res) {
+          const list = Array.isArray(res.data?.data) ? res.data.data : [];
+          const meta = res.data?.paginate
+            ? mapperPagination(res.data.paginate)
+            : {
+                total: cities.value.length + list.length,
+                totalPages: nextPage,
+                page: nextPage,
+                pageSize: citiesMeta.pageSize,
+              };
+          return {
+            items: list.map(mapperGenericDropdownOption),
+            meta,
+          };
+        },
+        onSuccess: ({ items, meta }) => {
+          cities.value = mergeUniqueOptions(cities.value, items);
+          Object.assign(citiesMeta, meta);
+        },
+        onError: (_) => {},
       },
     );
   };
@@ -130,13 +383,87 @@ export const useCatalogStore = defineStore("catalog", () => {
       "Error al obtener los idiomas.",
     );
 
-  const getSkills = (params?: { category?: string; q?: string }) =>
-    fetchCatalog(
-      "/catalogs/skills",
-      skills,
-      "Error al obtener las habilidades.",
-      { page: 1, page_size: 100, ...params },
+  const getSkills = async (params?: { category?: string; q?: string }) => {
+    skillsCategory.value = params?.category ?? "";
+    skillsSearch.value = params?.q ?? "";
+    skillsMeta.page = 1;
+
+    return await execSkills(
+      () =>
+        apiPublic.get("/catalogs/skills", {
+          params: {
+            page: 1,
+            page_size: skillsMeta.pageSize,
+            ...(skillsCategory.value.trim()
+              ? { category: skillsCategory.value.trim() }
+              : {}),
+            ...(skillsSearch.value.trim()
+              ? { q: skillsSearch.value.trim() }
+              : {}),
+          },
+        }),
+      {
+        mapper(res) {
+          const list = Array.isArray(res.data?.data) ? res.data.data : [];
+          const meta = res.data?.paginate
+            ? mapperPagination(res.data.paginate)
+            : { total: list.length, totalPages: 1, page: 1, pageSize: 20 };
+          return {
+            items: list.map(mapperGenericDropdownOption),
+            meta,
+          };
+        },
+        onSuccess: ({ items, meta }) => {
+          skills.value = items;
+          Object.assign(skillsMeta, meta);
+        },
+        onError: (_) => {},
+      },
     );
+  };
+
+  const loadMoreSkills = async () => {
+    if (skillsLoading.value || !hasMoreSkills.value) return;
+    const nextPage = skillsMeta.page + 1;
+
+    return await execSkills(
+      () =>
+        apiPublic.get("/catalogs/skills", {
+          params: {
+            page: nextPage,
+            page_size: skillsMeta.pageSize,
+            ...(skillsCategory.value.trim()
+              ? { category: skillsCategory.value.trim() }
+              : {}),
+            ...(skillsSearch.value.trim()
+              ? { q: skillsSearch.value.trim() }
+              : {}),
+          },
+        }),
+      {
+        mapper(res) {
+          const list = Array.isArray(res.data?.data) ? res.data.data : [];
+          const meta = res.data?.paginate
+            ? mapperPagination(res.data.paginate)
+            : {
+                total: skills.value.length + list.length,
+                totalPages: nextPage,
+                page: nextPage,
+                pageSize: skillsMeta.pageSize,
+              };
+          return {
+            items: list.map(mapperGenericDropdownOption),
+            meta,
+          };
+        },
+        onSuccess: ({ items, meta }) => {
+          skills.value = mergeUniqueOptions(skills.value, items);
+          Object.assign(skillsMeta, meta);
+        },
+        onError: (_) => {},
+      },
+    );
+  };
 
   const getJobModalities = () =>
     fetchCatalog(
@@ -257,6 +584,14 @@ export const useCatalogStore = defineStore("catalog", () => {
   return {
     loading,
     adminLoading,
+    countriesLoading,
+    statesLoading,
+    citiesLoading,
+    skillsLoading,
+    hasMoreCountries,
+    hasMoreStates,
+    hasMoreCities,
+    hasMoreSkills,
     countries,
     states,
     cities,
@@ -271,14 +606,18 @@ export const useCatalogStore = defineStore("catalog", () => {
     adminItems,
     paginated,
     getCountries,
+    loadMoreCountries,
     getStates,
+    loadMoreStates,
     getCities,
+    loadMoreCities,
     getCampuses,
     getFaculties,
     getCareers,
     getPositions,
     getLanguages,
     getSkills,
+    loadMoreSkills,
     getJobModalities,
     getJobTypes,
     getAdminCatalog,

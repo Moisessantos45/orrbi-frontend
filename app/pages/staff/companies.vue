@@ -372,9 +372,15 @@
           <AtomsDynamicDropdown
             v-model="createForm.countryId"
             :options="countryOptions"
+            :has-more="hasMoreCountries"
+            :loading-more="countriesLoading"
+            :searchable="true"
+            search-placeholder="Buscar país..."
             default-label="Selecciona un país"
             rounded-class="rounded-xl"
             @change="handleCreateCountryChange"
+            @load-more="catalogStore.loadMoreCountries()"
+            @search="(q) => catalogStore.getCountries(q)"
           />
         </div>
 
@@ -384,9 +390,15 @@
             v-model="createForm.stateId"
             :options="stateOptions"
             :disabled="!createForm.countryId"
+            :has-more="hasMoreStates"
+            :loading-more="statesLoading"
+            :searchable="true"
+            search-placeholder="Buscar estado..."
             default-label="Selecciona un estado"
             rounded-class="rounded-xl"
             @change="handleCreateStateChange"
+            @load-more="catalogStore.loadMoreStates()"
+            @search="(q) => catalogStore.getStates(createForm.countryId, q)"
           />
         </div>
 
@@ -396,8 +408,14 @@
             v-model="createForm.cityId"
             :options="cityOptions"
             :disabled="!createForm.stateId"
+            :has-more="hasMoreCities"
+            :loading-more="citiesLoading"
+            :searchable="true"
+            search-placeholder="Buscar ciudad..."
             default-label="Selecciona una ciudad"
             rounded-class="rounded-xl"
+            @load-more="catalogStore.loadMoreCities()"
+            @search="(q) => catalogStore.getCities(createForm.stateId, q)"
           />
         </div>
 
@@ -466,7 +484,17 @@ const {
   loading,
   subLoading,
 } = storeToRefs(staffStore);
-const { countries, states, cities } = storeToRefs(catalogStore);
+const {
+  countries,
+  states,
+  cities,
+  hasMoreCountries,
+  hasMoreStates,
+  hasMoreCities,
+  countriesLoading,
+  statesLoading,
+  citiesLoading,
+} = storeToRefs(catalogStore);
 
 let searchTimer: ReturnType<typeof setTimeout>;
 

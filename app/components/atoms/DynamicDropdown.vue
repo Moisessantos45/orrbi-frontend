@@ -15,7 +15,12 @@
       @click="toggleDropdown"
     >
       <span class="inline-flex min-w-0 items-center gap-2 truncate">
-        <component :is="icon" v-if="icon" :size="14" class="shrink-0 text-ink-secondary" />
+        <component
+          :is="icon"
+          v-if="icon"
+          :size="14"
+          class="shrink-0 text-ink-secondary"
+        />
         <span
           v-else-if="currentOption?.dotClass"
           class="size-2 shrink-0 rounded-full"
@@ -40,33 +45,57 @@
       <div
         v-if="isOpen"
         class="fixed inset-0 z-50"
-        @click="isOpen = false"
+        @click="closeDropdown"
       />
 
       <div
         v-if="isOpen"
-        class="fixed z-50 mt-1.5 max-h-60 min-w-36 overflow-y-auto rounded-2xl border border-border bg-surface p-1.5 shadow-ui-modal"
+        class="fixed z-50 mt-1.5 min-w-36 overflow-hidden rounded-2xl border border-border bg-surface shadow-ui-modal"
         :style="dropdownStyle"
       >
-        <button
-          v-for="option in options"
-          :key="option.id"
-          type="button"
-          class="flex w-full items-center gap-2 rounded-full px-3 py-2 text-left text-xs transition-colors"
-          :class="
-            modelValue === option.id
-              ? 'bg-surface-subtle font-semibold text-ink'
-              : 'font-medium text-ink-secondary hover:bg-surface-subtle hover:text-ink'
-          "
-          @click="selectOption(option)"
-        >
-          <span
-            v-if="option.dotClass"
-            class="size-2 shrink-0 rounded-full"
-            :class="option.dotClass"
+        <div v-if="searchable" class="border-b border-border p-2">
+          <input
+            v-model="searchQuery"
+            type="text"
+            :placeholder="searchPlaceholder"
+            class="h-8 w-full rounded-xl border border-border bg-canvas px-3 text-xs text-ink placeholder:text-ink-muted focus:border-brand-accent focus:outline-none"
+            @input="handleSearchInput"
           />
-          <span :class="option.textClass || ''">{{ option.label }}</span>
-        </button>
+        </div>
+
+        <div
+          ref="listRef"
+          class="max-h-60 overflow-y-auto p-1.5"
+          @scroll="handleScroll"
+        >
+          <button
+            v-for="option in options"
+            :key="option.id"
+            type="button"
+            class="flex w-full items-center gap-2 rounded-full px-3 py-2 text-left text-xs transition-colors"
+            :class="
+              modelValue === option.id
+                ? 'bg-surface-subtle font-semibold text-ink'
+                : 'font-medium text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+            "
+            @click="selectOption(option)"
+          >
+            <span
+              v-if="option.dotClass"
+              class="size-2 shrink-0 rounded-full"
+              :class="option.dotClass"
+            />
+            <span :class="option.textClass || ''">{{ option.label }}</span>
+          </button>
+
+          <div
+            v-if="loadingMore"
+            class="flex items-center justify-center gap-1.5 py-2 text-[11px] font-medium text-ink-muted"
+          >
+            <Loader2 class="size-3.5 animate-spin text-brand-primary" :stroke-width="2" />
+            <span>Cargando más...</span>
+          </div>
+        </div>
       </div>
     </Teleport>
   </div>
@@ -74,7 +103,7 @@
 
 <script setup lang="ts">
 import type { Component } from "vue";
-import { ChevronDown } from "lucide-vue-next";
+import { ChevronDown, Loader2 } from "lucide-vue-next";
 
 const props = withDefaults(
   defineProps<{
@@ -85,22 +114,36 @@ const props = withDefaults(
     icon?: Component;
     align?: "left" | "right";
     roundedClass?: string;
+    hasMore?: boolean;
+    loadingMore?: boolean;
+    searchable?: boolean;
+    searchPlaceholder?: string;
   }>(),
   {
     defaultLabel: "Seleccionar...",
     disabled: false,
     align: "left",
     roundedClass: "rounded-full",
+    hasMore: false,
+    loadingMore: false,
+    searchable: false,
+    searchPlaceholder: "Buscar...",
   },
 );
 
 const emit = defineEmits<{
   (e: "update:modelValue", value: string | number): void;
   (e: "change", value: string | number): void;
+  (e: "load-more"): void;
+  (e: "search", value: string): void;
 }>();
 
 const isOpen = ref(false);
 const buttonRef = ref<HTMLElement | null>(null);
+const listRef = ref<HTMLElement | null>(null);
+const searchQuery = ref("");
+let searchTimer: ReturnType<typeof setTimeout>;
+
 const dropdownStyle = ref({
   top: "0px",
   left: "auto",
@@ -113,10 +156,33 @@ const currentOption = computed(
     props.options.find((o) => o.id === props.modelValue) || props.options[0],
 );
 
+const closeDropdown = () => {
+  isOpen.value = false;
+  if (props.searchable && searchQuery.value) {
+    searchQuery.value = "";
+    emit("search", "");
+  }
+};
+
 const selectOption = (option: DropdownOption) => {
   isOpen.value = false;
   emit("update:modelValue", option.id);
   emit("change", option.id);
+};
+
+const handleScroll = () => {
+  if (!props.hasMore || props.loadingMore || !listRef.value) return;
+  const el = listRef.value;
+  if (el.scrollTop + el.clientHeight >= el.scrollHeight - 24) {
+    emit("load-more");
+  }
+};
+
+const handleSearchInput = () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    emit("search", searchQuery.value.trim());
+  }, 400);
 };
 
 const toggleDropdown = () => {
@@ -141,6 +207,9 @@ const toggleDropdown = () => {
         };
       }
     }
+  } else {
+    closeDropdown();
+    return;
   }
   isOpen.value = !isOpen.value;
 };

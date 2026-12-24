@@ -222,9 +222,15 @@
             v-model="form.countryId"
             :options="countryOptions"
             :disabled="!canEdit"
+            :has-more="hasMoreCountries"
+            :loading-more="countriesLoading"
+            :searchable="true"
+            search-placeholder="Buscar país..."
             default-label="Selecciona un país"
             rounded-class="rounded-xl"
             @change="handleCountryChange"
+            @load-more="catalogStore.loadMoreCountries()"
+            @search="(q) => catalogStore.getCountries(q)"
           />
         </div>
 
@@ -234,9 +240,15 @@
             v-model="form.stateId"
             :options="stateOptions"
             :disabled="!canEdit || !form.countryId"
+            :has-more="hasMoreStates"
+            :loading-more="statesLoading"
+            :searchable="true"
+            search-placeholder="Buscar estado..."
             default-label="Selecciona un estado"
             rounded-class="rounded-xl"
             @change="handleStateChange"
+            @load-more="catalogStore.loadMoreStates()"
+            @search="(q) => catalogStore.getStates(form.countryId, q)"
           />
         </div>
 
@@ -246,8 +258,14 @@
             v-model="form.cityId"
             :options="cityOptions"
             :disabled="!canEdit || !form.stateId"
+            :has-more="hasMoreCities"
+            :loading-more="citiesLoading"
+            :searchable="true"
+            search-placeholder="Buscar ciudad..."
             default-label="Selecciona una ciudad"
             rounded-class="rounded-xl"
+            @load-more="catalogStore.loadMoreCities()"
+            @search="(q) => catalogStore.getCities(form.stateId, q)"
           />
         </div>
 
@@ -516,7 +534,17 @@ const catalogStore = useCatalogStore();
 const { authData } = storeToRefs(authStore);
 const { profile, members, approvalLogs, logsPagination, loading, subLoading } =
   storeToRefs(companyStore);
-const { countries, states, cities } = storeToRefs(catalogStore);
+const {
+  countries,
+  states,
+  cities,
+  hasMoreCountries,
+  hasMoreStates,
+  hasMoreCities,
+  countriesLoading,
+  statesLoading,
+  citiesLoading,
+} = storeToRefs(catalogStore);
 
 const form = reactive<CompanyProfile>(structuredClone(initialCompanyProfileState));
 const resubmitComment = ref("");
