@@ -14,6 +14,51 @@ interface StaffProfile {
   updatedAt: string;
 }
 
+interface StaffCompanyListItem {
+  id: number;
+  commercialName: string;
+  legalName: string;
+  taxId: string;
+  email: string;
+  sector: string;
+  statusId: number;
+  statusName: string;
+  logoUrl: string;
+  reviewedAt: string;
+  createdAt: string;
+}
+
+interface RegisterStaffPayload {
+  email: string;
+  password: string;
+  role: string;
+  firstName: string;
+  lastName: string;
+  positionId: number;
+  campusId: number | null;
+  phone: string;
+}
+
+interface RegisterStaffCompanyPayload {
+  email: string;
+  password: string;
+  commercialName: string;
+  legalName: string;
+  taxId: string;
+  description: string;
+  phone: string;
+  companyEmail: string;
+  website: string;
+  countryId: number;
+  stateId: number;
+  cityId: number;
+  street: string;
+  externalNumber: string;
+  sector: string;
+  typeOrganization: string;
+  approvalComment: string;
+}
+
 const initialStaffProfileState: StaffProfile = {
   id: undefined,
   authId: 0,
@@ -30,5 +75,45 @@ const initialStaffProfileState: StaffProfile = {
   updatedAt: "",
 };
 
-export { initialStaffProfileState };
-export type { StaffProfile };
+const initialRegisterStaffState: RegisterStaffPayload = {
+  email: "",
+  password: "",
+  role: "coordinator",
+  firstName: "",
+  lastName: "",
+  positionId: 0,
+  campusId: null,
+  phone: "",
+};
+
+const initialRegisterStaffCompanyState: RegisterStaffCompanyPayload = {
+  email: "",
+  password: "",
+  commercialName: "",
+  legalName: "",
+  taxId: "",
+  description: "",
+  phone: "",
+  companyEmail: "",
+  website: "",
+  countryId: 0,
+  stateId: 0,
+  cityId: 0,
+  street: "",
+  externalNumber: "",
+  sector: "",
+  typeOrganization: "",
+  approvalComment: "",
+};
+
+export {
+  initialRegisterStaffCompanyState,
+  initialRegisterStaffState,
+  initialStaffProfileState,
+};
+export type {
+  RegisterStaffCompanyPayload,
+  RegisterStaffPayload,
+  StaffCompanyListItem,
+  StaffProfile,
+};

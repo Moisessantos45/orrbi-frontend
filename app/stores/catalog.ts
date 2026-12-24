@@ -1,5 +1,6 @@
 export const useCatalogStore = defineStore("catalog", () => {
   const { exec, loading } = useApiResult();
+  const { exec: execAdmin, loading: adminLoading } = useApiResult();
 
   const countries = ref<BaseDropdownOption[]>([]);
   const states = ref<BaseDropdownOption[]>([]);
@@ -12,6 +13,7 @@ export const useCatalogStore = defineStore("catalog", () => {
   const skills = ref<BaseDropdownOption[]>([]);
   const jobModalities = ref<BaseDropdownOption[]>([]);
   const jobTypes = ref<BaseDropdownOption[]>([]);
+  const adminItems = ref<CatalogAdminItem[]>([]);
 
   const fetchCatalog = async (
     endpoint: string,
@@ -132,8 +134,87 @@ export const useCatalogStore = defineStore("catalog", () => {
       "Error al obtener los tipos de empleo.",
     );
 
+  const getAdminCatalog = async (
+    resource: CatalogResource,
+    params?: {
+      includeInactive?: boolean;
+      countryId?: number;
+      stateId?: number;
+      facultyId?: number;
+      category?: string;
+      q?: string;
+    },
+  ) => {
+    const query: Record<string, unknown> = {
+      include_inactive: params?.includeInactive ?? true,
+    };
+    if (params?.countryId) query.country_id = params.countryId;
+    if (params?.stateId) query.state_id = params.stateId;
+    if (params?.facultyId) query.faculty_id = params.facultyId;
+    if (params?.category?.trim()) query.category = params.category.trim();
+    if (params?.q?.trim()) query.q = params.q.trim();
+
+    return await execAdmin(
+      () => apiPublic.get(`/catalogs/${resource}`, { params: query }),
+      {
+        mapper(res) {
+          const extractedData = res.data?.data ?? [];
+          return extractedData.map(mapperCatalogAdminItem);
+        },
+        onSuccess: (data) => {
+          adminItems.value = data;
+        },
+        onError: (_) => {},
+      },
+    );
+  };
+
+  const createCatalogItem = async (
+    resource: CatalogResource,
+    payload: Record<string, unknown>,
+  ) => {
+    return await execAdmin(() => apiAuth.post(`/catalogs/${resource}`, payload), {
+      mapper: (res) => res.data?.message ?? "Registro creado exitosamente.",
+      onSuccess: () => {},
+      onError: (_) => {},
+    });
+  };
+
+  const updateCatalogItem = async (
+    resource: CatalogResource,
+    id: number,
+    payload: Record<string, unknown>,
+  ) => {
+    return await execAdmin(
+      () => apiAuth.patch(`/catalogs/${resource}/${id}`, payload),
+      {
+        mapper: (res) =>
+          res.data?.message ?? "Registro actualizado exitosamente.",
+        onSuccess: () => {},
+        onError: (_) => {},
+      },
+    );
+  };
+
+  const updateCatalogItemStatus = async (
+    resource: CatalogResource,
+    id: number,
+    active: boolean,
+  ) => {
+    return await execAdmin(
+      () => apiAuth.patch(`/catalogs/${resource}/${id}/status`, { active }),
+      {
+        mapper: (res) =>
+          res.data?.message ?? "Estatus actualizado exitosamente.",
+        onSuccess: () => {},
+        onError: (_) => {},
+      },
+    );
+  };
+
   return {
     loading,
+    adminLoading,
     countries,
     states,
     cities,
@@ -145,6 +226,7 @@ export const useCatalogStore = defineStore("catalog", () => {
     skills,
     jobModalities,
     jobTypes,
+    adminItems,
     getCountries,
     getStates,
     getCities,
@@ -156,5 +238,9 @@ export const useCatalogStore = defineStore("catalog", () => {
     getSkills,
     getJobModalities,
     getJobTypes,
+    getAdminCatalog,
+    createCatalogItem,
+    updateCatalogItem,
+    updateCatalogItemStatus,
   };
 });

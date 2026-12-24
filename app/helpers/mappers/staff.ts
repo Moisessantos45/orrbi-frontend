@@ -43,4 +43,67 @@ const staffProfileToJson = (
   return payload;
 };
 
-export { mapperStaffProfile, staffProfileToJson };
+const mapperStaffCompanyListItem = (
+  data: Record<string, unknown>,
+): StaffCompanyListItem => {
+  return {
+    id: getNumber(data.id),
+    commercialName: getString(data.commercial_name),
+    legalName: getString(data.legal_name),
+    taxId: getString(data.tax_id),
+    email: getString(data.email),
+    sector: getString(data.sector),
+    statusId: getNumber(data.status_id),
+    statusName: getString(data.status_name),
+    logoUrl: getString(data.logo_url),
+    reviewedAt: getString(data.reviewed_at),
+    createdAt: getString(data.created_at),
+  };
+};
+
+const registerStaffToJson = (
+  data: RegisterStaffPayload,
+): Record<string, unknown> => {
+  return {
+    email: data.email.trim(),
+    password: data.password,
+    role: data.role.trim().toLowerCase(),
+    first_name: data.firstName.trim(),
+    last_name: data.lastName.trim(),
+    position_id: data.positionId,
+    campus_id: data.campusId && data.campusId > 0 ? data.campusId : null,
+    phone: data.phone.trim(),
+  };
+};
+
+const registerStaffCompanyToJson = (
+  data: RegisterStaffCompanyPayload,
+): Record<string, unknown> => {
+  return {
+    email: data.email.trim(),
+    password: data.password,
+    commercial_name: data.commercialName.trim(),
+    legal_name: data.legalName.trim(),
+    tax_id: data.taxId.trim(),
+    description: data.description.trim(),
+    phone: data.phone.trim(),
+    company_email: data.companyEmail.trim(),
+    website: data.website.trim(),
+    country_id: data.countryId,
+    state_id: data.stateId,
+    city_id: data.cityId,
+    street: data.street.trim(),
+    external_number: data.externalNumber.trim(),
+    sector: data.sector.trim(),
+    type_organization: data.typeOrganization.trim(),
+    approval_comment: data.approvalComment.trim(),
+  };
+};
+
+export {
+  mapperStaffCompanyListItem,
+  mapperStaffProfile,
+  registerStaffCompanyToJson,
+  registerStaffToJson,
+  staffProfileToJson,
+};

@@ -456,6 +456,51 @@
         </div>
       </div>
     </div>
+
+    <div
+      v-if="!isFirstSetup"
+      class="space-y-4 rounded-2xl border border-border bg-canvas p-6"
+    >
+      <div class="border-b border-border pb-3">
+        <h2 class="text-sm font-semibold text-ink">
+          Historial de aprobaciones
+        </h2>
+      </div>
+
+      <div v-if="approvalLogs.length === 0" class="text-xs text-ink-muted">
+        Sin movimientos de revisión registrados aún.
+      </div>
+
+      <div v-else class="space-y-2.5">
+        <div
+          v-for="log in approvalLogs"
+          :key="log.id"
+          class="rounded-xl border border-border bg-surface p-4 text-xs"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-semibold capitalize text-brand-primary">
+              {{ log.fromStatusName || "inicio" }} → {{ log.toStatusName }}
+            </span>
+            <span class="text-[11px] text-ink-muted">
+              {{ formatDateTime(log.createdAt) }}
+            </span>
+          </div>
+          <p v-if="log.comment" class="mt-1.5 text-ink-secondary">
+            {{ log.comment }}
+          </p>
+          <p class="mt-1 text-[11px] text-ink-muted">
+            Revisado por: {{ log.reviewedByName || log.reviewedByEmail || "Sistema" }}
+          </p>
+        </div>
+
+        <MoleculesPageNavigator
+          :total="logsPagination.total"
+          :page="logsPagination.page"
+          :total-pages="logsPagination.totalPages"
+          :change-page="changeApprovalLogsPage"
+        />
+      </div>
+    </div>
   </div>
 </template>
 
@@ -469,7 +514,8 @@ const companyStore = useCompanyStore();
 const catalogStore = useCatalogStore();
 
 const { authData } = storeToRefs(authStore);
-const { profile, members, loading, subLoading } = storeToRefs(companyStore);
+const { profile, members, approvalLogs, logsPagination, loading, subLoading } =
+  storeToRefs(companyStore);
 const { countries, states, cities } = storeToRefs(catalogStore);
 
 const form = reactive<CompanyProfile>(structuredClone(initialCompanyProfileState));
@@ -539,10 +585,17 @@ onMounted(async () => {
       syncForm();
       if (form.countryId) await catalogStore.getStates(form.countryId);
       if (form.stateId) await catalogStore.getCities(form.stateId);
-      await companyStore.getMembers();
+      await Promise.allSettled([
+        companyStore.getMembers(),
+        companyStore.getApprovalLogs(1, 10),
+      ]);
     }
   }
 });
+
+const changeApprovalLogsPage = async (page: number) => {
+  await companyStore.getApprovalLogs(page, 10);
+};
 
 const handleSave = async () => {
   if (!form.countryId || !form.stateId || !form.cityId) {
