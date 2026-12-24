@@ -220,7 +220,7 @@
           </div>
           <pre
             v-if="compileLog"
-            class="mt-1.5 whitespace-pre-wrap break-words font-mono text-[11px] text-tag-red-fg/90"
+            class="mt-1.5 whitespace-pre-wrap wrap-break-words font-mono text-[11px] text-tag-red-fg/90"
           >{{ compileLog }}</pre>
         </div>
       </section>
@@ -581,7 +581,7 @@ const handleCompilePreview = async () => {
     mobileTab.value = "preview";
     if (viewMode.value === "editor") viewMode.value = "split";
   } else {
-    toast.error(res.getError?.msg || "Error de compilación.");
+    toast.error("Error de compilación.");
   }
 };
 
