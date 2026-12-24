@@ -6,14 +6,19 @@ export default defineNuxtRouteMiddleware(async (to) => {
       ? to.path.slice(0, -1)
       : to.path;
 
-  const publicPaths = ["/", "/login", "/register"];
+  const publicPaths = ["/", "/login", "/register", "/jobs"];
   const isPublicRoute =
     publicPaths.includes(path) ||
+    path.startsWith("/jobs/") ||
     path.startsWith("/forgot-password") ||
     path.startsWith("/confirm-account");
 
+  const allowedRoles = Array.isArray(to.meta.roles)
+    ? (to.meta.roles as string[]).map((r) => r.toLowerCase())
+    : [];
+
   const requiresAuth =
-    !isPublicRoute || to.meta.requiresAuth === true || Boolean(to.meta.roles);
+    !isPublicRoute || to.meta.requiresAuth === true || allowedRoles.length > 0;
 
   if (!authStore.authenticated && !authStore.loading) {
     await authStore.getSession();
@@ -39,8 +44,15 @@ export default defineNuxtRouteMiddleware(async (to) => {
     return navigateTo("/profile");
   }
 
+  if (
+    allowedRoles.length > 0 &&
+    !allowedRoles.includes(authStore.currentRoleName)
+  ) {
+    return navigateTo("/profile");
+  }
+
   const isAuthOnlyPage = path === "/login" || path === "/register";
   if (isAuthOnlyPage) {
-    return navigateTo(profileIncomplete ? "/profile" : "/profile");
+    return navigateTo("/profile");
   }
 });
