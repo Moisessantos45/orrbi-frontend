@@ -47,13 +47,26 @@
           </div>
         </div>
 
-        <NuxtLink
-          v-if="!authenticated"
-          to="/login"
-          class="ui-btn-primary h-10 px-5 text-xs"
-        >
-          Inicia sesión para postularte
-        </NuxtLink>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            v-if="authenticated && profileType === 'candidate'"
+            type="button"
+            class="ui-btn-secondary h-10 px-4 text-xs"
+            :disabled="actionLoading"
+            @click="handleSaveOffer"
+          >
+            <Bookmark class="size-4 text-brand-primary" :stroke-width="2" />
+            Guardar
+          </button>
+
+          <NuxtLink
+            v-if="!authenticated"
+            to="/login"
+            class="ui-btn-primary h-10 px-5 text-xs"
+          >
+            Inicia sesión para postularte
+          </NuxtLink>
+        </div>
       </div>
 
       <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -142,19 +155,23 @@
 </template>
 
 <script setup lang="ts">
-import { ArrowLeft } from "lucide-vue-next";
+import { ArrowLeft, Bookmark } from "lucide-vue-next";
+import { useToast } from "vue-toastification";
 
 definePageMeta({
   layout: "default",
 });
 
 const route = useRoute();
+const toast = useToast();
 const authStore = useAuthStore();
 const jobOfferStore = useJobOfferStore();
+const matchStore = useMatchStore();
 
-const { authenticated } = storeToRefs(authStore);
+const { authenticated, profileType } = storeToRefs(authStore);
 const { currentOffer, offerSkills, offerLanguages, loading } =
   storeToRefs(jobOfferStore);
+const { actionLoading } = storeToRefs(matchStore);
 
 const salaryLabel = computed(() => {
   const o = currentOffer.value;
@@ -168,6 +185,19 @@ const salaryLabel = computed(() => {
   return "A convenir";
 });
 
+const handleSaveOffer = async () => {
+  if (!currentOffer.value.id) return;
+  const res = await matchStore.registerInteraction(
+    currentOffer.value.id,
+    "save",
+  );
+  if (res.isSuccess) {
+    toast.success("Vacante guardada.");
+  } else {
+    toast.error(res.getError?.msg || "No se pudo guardar la vacante.");
+  }
+};
+
 onMounted(async () => {
   const id = Number(route.params.id);
   if (!id || Number.isNaN(id)) return;
@@ -176,5 +206,8 @@ onMounted(async () => {
     jobOfferStore.getOfferSkills(id),
     jobOfferStore.getOfferLanguages(id),
   ]);
+  if (authenticated.value && profileType.value === "candidate") {
+    matchStore.registerInteraction(id, "view");
+  }
 });
 </script>
