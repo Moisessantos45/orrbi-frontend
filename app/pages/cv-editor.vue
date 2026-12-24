@@ -1,7 +1,7 @@
 <template>
-  <div class="flex h-[calc(100vh-7.5rem)] flex-col gap-3">
+  <div class="flex h-full min-h-0 w-full flex-col overflow-hidden bg-surface">
     <div
-      class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface px-4 py-3 shadow-ui-xs"
+      class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-4 py-2.5 lg:px-6"
     >
       <div class="flex flex-wrap items-center gap-2.5">
         <div class="w-32">
@@ -31,9 +31,51 @@
           @click="handleGenerateFromProfile"
         >
           <Sparkles class="size-3.5 text-brand-accent" :stroke-width="2" />
-          <span>{{
-            generating ? "Generando..." : "Generar desde perfil"
-          }}</span>
+          <span>{{ generating ? "Generando..." : "Desde mi perfil" }}</span>
+        </button>
+      </div>
+
+      <div
+        class="hidden items-center rounded-xl border border-border bg-canvas p-1 lg:inline-flex"
+      >
+        <button
+          type="button"
+          class="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors"
+          :class="
+            viewMode === 'editor'
+              ? 'bg-surface text-brand-primary shadow-ui-xs'
+              : 'text-ink-secondary hover:text-ink'
+          "
+          @click="viewMode = 'editor'"
+        >
+          <Code2 class="size-3.5" :stroke-width="2" />
+          Código
+        </button>
+        <button
+          type="button"
+          class="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors"
+          :class="
+            viewMode === 'split'
+              ? 'bg-surface text-brand-primary shadow-ui-xs'
+              : 'text-ink-secondary hover:text-ink'
+          "
+          @click="viewMode = 'split'"
+        >
+          <Columns2 class="size-3.5" :stroke-width="2" />
+          Dividido
+        </button>
+        <button
+          type="button"
+          class="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors"
+          :class="
+            viewMode === 'preview'
+              ? 'bg-surface text-brand-primary shadow-ui-xs'
+              : 'text-ink-secondary hover:text-ink'
+          "
+          @click="viewMode = 'preview'"
+        >
+          <FileText class="size-3.5" :stroke-width="2" />
+          PDF
         </button>
       </div>
 
@@ -45,7 +87,7 @@
           @click="handleCompilePreview"
         >
           <Play class="size-3.5 text-brand-primary" :stroke-width="2" />
-          <span>{{ compiling ? "Compilando..." : "Compilar vista previa" }}</span>
+          <span>{{ compiling ? "Compilando..." : "Compilar" }}</span>
         </button>
 
         <button
@@ -55,12 +97,12 @@
           @click="handleSaveAsCv"
         >
           <Save class="size-3.5" :stroke-width="2" />
-          <span>{{ saving ? "Guardando..." : "Guardar como mi CV" }}</span>
+          <span>{{ saving ? "Guardando..." : "Guardar CV" }}</span>
         </button>
       </div>
     </div>
 
-    <div class="flex items-center gap-2 lg:hidden">
+    <div class="flex shrink-0 items-center gap-2 border-b border-border bg-canvas px-4 py-2 lg:hidden">
       <button
         type="button"
         class="h-9 flex-1 rounded-xl text-xs font-semibold transition-colors"
@@ -87,37 +129,44 @@
       </button>
     </div>
 
-    <div class="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-2">
+    <div
+      ref="workspaceRef"
+      class="flex min-h-0 flex-1 overflow-hidden"
+    >
       <section
-        class="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-ui-card"
-        :class="mobileTab === 'editor' ? 'flex' : 'hidden lg:flex'"
+        class="min-h-0 flex-col overflow-hidden bg-surface"
+        :class="editorPaneClasses"
+        :style="editorPaneStyle"
       >
         <div
-          class="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-canvas px-4 py-2.5"
+          class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-[#0b1222] px-4 py-2 text-slate-300"
         >
           <div class="flex items-center gap-2">
-            <Code2 class="size-4 text-brand-primary" :stroke-width="2" />
-            <span class="text-xs font-semibold text-ink">
-              Código fuente ({{ selectedEngine.toUpperCase() }})
+            <Code2 class="size-4 text-brand-accent" :stroke-width="2" />
+            <span class="text-xs font-semibold text-white">
+              main.{{ selectedEngine === "typst" ? "typ" : "tex" }}
             </span>
           </div>
 
-          <div class="flex items-center gap-2 text-[11px] text-ink-muted">
+          <div class="flex items-center gap-3 text-[11px] text-slate-400">
             <span>{{ sourceByteSizeKb }} KB / 1024 KB</span>
-            <span>·</span>
-            <span>Ctrl+Enter compilar</span>
+            <span class="hidden sm:inline">·</span>
+            <span class="hidden sm:inline">Ctrl+Enter para compilar</span>
           </div>
         </div>
 
         <div
           v-if="selectedEngine === 'typst'"
-          class="flex flex-wrap items-center gap-1.5 border-b border-border bg-surface px-3 py-2"
+          class="flex shrink-0 items-center gap-1.5 overflow-x-auto border-b border-slate-800 bg-[#111b31] px-4 py-2"
         >
+          <span class="mr-1 shrink-0 text-[11px] font-medium text-slate-400">
+            Insertar:
+          </span>
           <button
             v-for="snippet in typstSnippets"
             :key="snippet.label"
             type="button"
-            class="rounded-lg border border-border bg-canvas px-2.5 py-1 text-[11px] font-medium text-ink-secondary transition-colors hover:border-brand-accent hover:text-brand-primary"
+            class="shrink-0 rounded-lg border border-slate-700 bg-slate-800/70 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition-colors hover:border-brand-accent hover:text-white"
             @click="insertSnippet(snippet.code)"
           >
             + {{ snippet.label }}
@@ -125,17 +174,17 @@
 
           <button
             type="button"
-            class="ml-auto rounded-lg px-2 py-1 text-[11px] font-semibold text-ink-muted hover:text-brand-primary"
+            class="ml-auto shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-brand-accent transition-colors hover:bg-slate-800"
             @click="loadStarterTemplate"
           >
-            Plantilla base
+            Restablecer plantilla
           </button>
         </div>
 
         <div class="relative flex min-h-0 flex-1 overflow-hidden bg-[#0f172a] text-slate-100">
           <div
             ref="gutterRef"
-            class="w-11 shrink-0 select-none overflow-hidden border-r border-slate-800 bg-[#0b1222] py-3 pr-2.5 text-right font-mono text-xs leading-6 text-slate-500"
+            class="w-12 shrink-0 select-none overflow-hidden border-r border-slate-800 bg-[#0b1222] py-4 pr-3 text-right font-mono text-[13px] leading-6 text-slate-500"
           >
             <div v-for="n in lineCount" :key="n">{{ n }}</div>
           </div>
@@ -146,7 +195,7 @@
             spellcheck="false"
             autocomplete="off"
             autocapitalize="off"
-            class="min-h-0 flex-1 resize-none overflow-auto bg-transparent p-3 font-mono text-xs leading-6 text-slate-100 placeholder:text-slate-500 focus:outline-none"
+            class="min-h-0 flex-1 resize-none overflow-auto bg-transparent p-4 font-mono text-[13px] leading-6 text-slate-100 placeholder:text-slate-500 focus:outline-none"
             placeholder="Escribe aquí tu código Typst..."
             @scroll="syncGutterScroll"
             @keydown="handleEditorKeydown"
@@ -155,7 +204,7 @@
 
         <div
           v-if="compileError || compileLog"
-          class="max-h-40 shrink-0 overflow-y-auto border-t border-tag-red-border bg-tag-red-bg px-4 py-3 text-xs"
+          class="max-h-44 shrink-0 overflow-y-auto border-t border-tag-red-border bg-tag-red-bg px-4 py-3 text-xs"
         >
           <div class="flex items-start justify-between gap-2">
             <p class="font-semibold text-tag-red-fg">
@@ -176,25 +225,34 @@
         </div>
       </section>
 
+      <div
+        v-if="viewMode === 'split'"
+        class="hidden w-1.5 shrink-0 cursor-col-resize items-center justify-center bg-border/80 transition-colors hover:bg-brand-accent lg:flex"
+        :class="isResizing ? 'bg-brand-accent' : ''"
+        @mousedown="startResize"
+      >
+        <div class="h-10 w-0.5 rounded-full bg-surface/80" />
+      </div>
+
       <section
-        class="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-ui-card"
-        :class="mobileTab === 'preview' ? 'flex' : 'hidden lg:flex'"
+        class="min-h-0 flex-1 flex-col overflow-hidden bg-canvas"
+        :class="previewPaneClasses"
       >
         <div
-          class="flex items-center justify-between gap-2 border-b border-border bg-canvas px-4 py-2.5"
+          class="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-4 py-2"
         >
           <div class="flex items-center gap-2">
             <FileText class="size-4 text-brand-primary" :stroke-width="2" />
             <span class="text-xs font-semibold text-ink">Vista previa PDF</span>
             <span
               v-if="previewMode === 'saved'"
-              class="rounded-full border border-tag-emerald-border bg-tag-emerald-bg px-2 py-0.5 text-[10px] font-semibold text-tag-emerald-fg"
+              class="rounded-full border border-tag-emerald-border bg-tag-emerald-bg px-2.5 py-0.5 text-[10px] font-semibold text-tag-emerald-fg"
             >
               CV oficial
             </span>
             <span
               v-else-if="previewMode === 'blob'"
-              class="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-brand-primary"
+              class="rounded-full bg-accent-soft px-2.5 py-0.5 text-[10px] font-semibold text-brand-primary"
             >
               Borrador
             </span>
@@ -205,15 +263,15 @@
               :href="previewUrl"
               target="_blank"
               rel="noopener noreferrer"
-              class="inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-secondary hover:border-brand-accent hover:text-brand-primary"
+              class="inline-flex h-7 items-center gap-1.5 rounded-lg border border-border bg-canvas px-2.5 text-[11px] font-medium text-ink-secondary transition-colors hover:border-brand-accent hover:text-brand-primary"
             >
               <ExternalLink class="size-3" :stroke-width="2" />
-              Abrir
+              Abrir pestaña
             </a>
             <a
               :href="previewUrl"
               download="cv-orrbi.pdf"
-              class="inline-flex items-center gap-1 rounded-lg bg-brand-primary px-2.5 py-1 text-[11px] font-semibold text-white hover:opacity-90"
+              class="inline-flex h-7 items-center gap-1.5 rounded-lg bg-brand-primary px-2.5 text-[11px] font-semibold text-white transition-opacity hover:opacity-90"
             >
               <Download class="size-3" :stroke-width="2" />
               Descargar
@@ -221,39 +279,41 @@
           </div>
         </div>
 
-        <div class="relative min-h-0 flex-1 bg-canvas">
+        <div class="relative min-h-0 flex-1 bg-[#e5e7eb]">
           <div
             v-if="compiling || generating"
-            class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-surface/80 backdrop-blur-xs"
+            class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2.5 bg-surface/85 backdrop-blur-xs"
           >
-            <Loader2 class="size-7 animate-spin text-brand-primary" :stroke-width="2" />
+            <Loader2 class="size-8 animate-spin text-brand-primary" :stroke-width="2" />
             <p class="text-xs font-semibold text-ink">
               {{ generating ? "Generando CV desde tu perfil..." : "Compilando PDF..." }}
             </p>
           </div>
 
           <iframe
-            v-if="previewUrl"
-            :src="previewUrl"
+            v-if="iframePreviewSrc"
+            :src="iframePreviewSrc"
             title="Vista previa del CV en PDF"
             class="h-full w-full border-0"
+            :class="isResizing ? 'pointer-events-none' : ''"
           />
 
           <div
             v-else
-            class="flex h-full flex-col items-center justify-center p-8 text-center"
+            class="flex h-full flex-col items-center justify-center bg-canvas p-8 text-center"
           >
             <div
-              class="flex size-14 items-center justify-center rounded-2xl bg-accent-soft text-brand-primary"
+              class="flex size-16 items-center justify-center rounded-2xl bg-accent-soft text-brand-primary"
             >
-              <FileText class="size-7" :stroke-width="1.7" />
+              <FileText class="size-8" :stroke-width="1.6" />
             </div>
             <p class="mt-4 text-sm font-bold text-ink">
-              Aún no has compilado una vista previa
+              Tu vista previa aparecerá aquí
             </p>
-            <p class="mt-1 max-w-xs text-xs text-ink-muted">
-              Edita tu código Typst y presiona <strong>Compilar vista previa</strong>
-              (o <strong>Ctrl+Enter</strong>), o genera un CV automático desde tu perfil.
+            <p class="mt-1.5 max-w-sm text-xs leading-relaxed text-ink-muted">
+              Edita el código Typst a la izquierda y presiona
+              <strong>Compilar</strong> (o <strong>Ctrl+Enter</strong>), o usa
+              <strong>Desde mi perfil</strong> para generar una plantilla automática.
             </p>
           </div>
         </div>
@@ -265,6 +325,7 @@
 <script setup lang="ts">
 import {
   Code2,
+  Columns2,
   Download,
   ExternalLink,
   FileText,
@@ -280,6 +341,7 @@ definePageMeta({
   layout: "dashboard",
   requiresAuth: true,
   roles: ["student", "graduate", "external"],
+  fullBleed: true,
 });
 
 const toast = useToast();
@@ -303,10 +365,14 @@ const {
 
 const selectedEngine = ref<CvEngine>("typst");
 const selectedTemplate = ref("harvard");
+const viewMode = ref<"editor" | "split" | "preview">("split");
 const mobileTab = ref<"editor" | "preview">("editor");
 const sourceCode = ref("");
 const editorRef = ref<HTMLTextAreaElement | null>(null);
 const gutterRef = ref<HTMLElement | null>(null);
+const workspaceRef = ref<HTMLElement | null>(null);
+const splitPercent = ref(46);
+const isResizing = ref(false);
 
 const isBusy = computed(
   () => compiling.value || saving.value || generating.value,
@@ -335,6 +401,33 @@ const lineCount = computed(() =>
 const sourceByteSizeKb = computed(() => {
   const bytes = new Blob([sourceCode.value]).size;
   return (bytes / 1024).toFixed(1);
+});
+
+const iframePreviewSrc = computed(() => {
+  if (!previewUrl.value) return "";
+  return previewUrl.value.includes("#")
+    ? previewUrl.value
+    : `${previewUrl.value}#view=FitH`;
+});
+
+const editorPaneClasses = computed(() => {
+  const mobile = mobileTab.value === "editor" ? "flex w-full" : "hidden";
+  if (viewMode.value === "preview") return `${mobile} lg:hidden`;
+  if (viewMode.value === "editor") return `${mobile} lg:flex lg:w-full`;
+  return `${mobile} lg:flex lg:shrink-0 cv-editor-split`;
+});
+
+const editorPaneStyle = computed(() => {
+  if (viewMode.value === "split") {
+    return { "--editor-width": `${splitPercent.value}%` };
+  }
+  return {};
+});
+
+const previewPaneClasses = computed(() => {
+  const mobile = mobileTab.value === "preview" ? "flex w-full" : "hidden";
+  if (viewMode.value === "editor") return `${mobile} lg:hidden`;
+  return `${mobile} lg:flex`;
 });
 
 const typstSnippets = [
@@ -439,6 +532,28 @@ const handleEditorKeydown = (event: KeyboardEvent) => {
   }
 };
 
+const onResizeMove = (event: MouseEvent) => {
+  if (!isResizing.value || !workspaceRef.value) return;
+  const rect = workspaceRef.value.getBoundingClientRect();
+  if (rect.width <= 0) return;
+  const percent = ((event.clientX - rect.left) / rect.width) * 100;
+  splitPercent.value = Math.min(72, Math.max(28, Math.round(percent)));
+};
+
+const stopResize = () => {
+  if (!isResizing.value) return;
+  isResizing.value = false;
+  window.removeEventListener("mousemove", onResizeMove);
+  window.removeEventListener("mouseup", stopResize);
+};
+
+const startResize = (event: MouseEvent) => {
+  event.preventDefault();
+  isResizing.value = true;
+  window.addEventListener("mousemove", onResizeMove);
+  window.addEventListener("mouseup", stopResize);
+};
+
 const handleGenerateFromProfile = async () => {
   const res = await cvStore.generateFromProfile(
     selectedEngine.value,
@@ -446,6 +561,7 @@ const handleGenerateFromProfile = async () => {
   );
   if (res.isSuccess) {
     mobileTab.value = "preview";
+    if (viewMode.value === "editor") viewMode.value = "split";
     toast.success("CV generado y guardado en tu perfil.");
   } else {
     toast.error(res.getError?.msg || "No se pudo generar el CV.");
@@ -463,6 +579,7 @@ const handleCompilePreview = async () => {
   );
   if (res.isSuccess) {
     mobileTab.value = "preview";
+    if (viewMode.value === "editor") viewMode.value = "split";
   } else {
     toast.error(res.getError?.msg || "Error de compilación.");
   }
@@ -479,6 +596,7 @@ const handleSaveAsCv = async () => {
   );
   if (res.isSuccess) {
     mobileTab.value = "preview";
+    if (viewMode.value === "editor") viewMode.value = "split";
     toast.success("CV compilado y guardado como tu CV oficial.");
   } else {
     toast.error(res.getError?.msg || "No se pudo guardar el CV.");
@@ -502,4 +620,16 @@ onMounted(async () => {
     loadStarterTemplate();
   }
 });
+
+onBeforeUnmount(() => {
+  stopResize();
+});
 </script>
+
+<style scoped>
+@media (min-width: 1024px) {
+  .cv-editor-split {
+    width: var(--editor-width, 46%);
+  }
+}
+</style>

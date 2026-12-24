@@ -1,6 +1,7 @@
 <template>
   <div class="flex h-screen overflow-hidden bg-canvas text-ink">
     <aside
+      v-show="!sidebarCollapsed"
       class="fixed inset-y-0 left-0 z-40 hidden w-sidebar flex-col border-r border-border bg-surface lg:flex"
     >
       <div class="flex h-topbar items-center gap-2.5 border-b border-border px-5">
@@ -161,7 +162,10 @@
       </aside>
     </Teleport>
 
-    <div class="flex h-screen flex-1 flex-col overflow-hidden lg:pl-sidebar">
+    <div
+      class="flex h-screen flex-1 flex-col overflow-hidden transition-[padding] duration-200"
+      :class="sidebarCollapsed ? 'lg:pl-0' : 'lg:pl-sidebar'"
+    >
       <header
         class="z-30 flex h-topbar shrink-0 items-center justify-between border-b border-border bg-surface/90 px-4 backdrop-blur-md sm:px-6 lg:px-8"
       >
@@ -172,6 +176,20 @@
             @click="mobileMenuOpen = true"
           >
             <Menu class="size-4.5" :stroke-width="2" />
+          </button>
+
+          <button
+            type="button"
+            class="ui-btn-secondary hidden size-9 p-0 text-ink-secondary lg:inline-flex"
+            :title="sidebarCollapsed ? 'Mostrar menú lateral' : 'Ocultar menú lateral'"
+            @click="sidebarCollapsed = !sidebarCollapsed"
+          >
+            <PanelLeftOpen
+              v-if="sidebarCollapsed"
+              class="size-4.5"
+              :stroke-width="1.9"
+            />
+            <PanelLeftClose v-else class="size-4.5" :stroke-width="1.9" />
           </button>
 
           <div>
@@ -207,8 +225,21 @@
         </div>
       </header>
 
-      <main class="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6 lg:px-8">
-        <div class="mx-auto w-full max-w-6xl">
+      <main
+        class="min-h-0 flex-1"
+        :class="
+          isFullBleed
+            ? 'flex flex-col overflow-hidden p-0'
+            : 'overflow-y-auto px-4 py-5 sm:px-6 lg:px-8'
+        "
+      >
+        <div
+          :class="
+            isFullBleed
+              ? 'flex h-full min-h-0 w-full flex-1 flex-col'
+              : 'mx-auto w-full max-w-6xl'
+          "
+        >
           <slot />
         </div>
       </main>
@@ -228,6 +259,8 @@ import {
   History,
   LogOut,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Search,
   ShieldCheck,
   Sparkles,
@@ -251,6 +284,8 @@ const cvStore = useCvStore();
 
 const { authData, currentRoleName, profileType } = storeToRefs(authStore);
 const mobileMenuOpen = ref(false);
+const sidebarCollapsed = ref(false);
+const isFullBleed = computed(() => Boolean(route.meta.fullBleed));
 
 const profileIncomplete = computed(
   () => authData.value.fullProfile === false && profileType.value !== "staff",
