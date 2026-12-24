@@ -407,118 +407,6 @@
         </button>
       </div>
     </form>
-
-    <div
-      v-if="!isFirstSetup"
-      class="space-y-4 rounded-2xl border border-border bg-canvas p-6"
-    >
-      <div class="border-b border-border pb-3">
-        <h2 class="text-sm font-semibold text-ink">Equipo de reclutadores</h2>
-      </div>
-
-      <form
-        v-if="isOwner"
-        class="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-end"
-        @submit.prevent="handleAddMember"
-      >
-        <MoleculesInputField
-          id="recruiterEmail"
-          v-model="newMemberEmail"
-          label="Correo del reclutador"
-          required
-          type="email"
-          placeholder="reclutador@empresa.mx"
-        />
-        <MoleculesInputField
-          id="recruiterPassword"
-          v-model="newMemberPassword"
-          label="Contraseña temporal"
-          required
-          type="password"
-          placeholder="6 a 72 caracteres"
-        />
-        <button
-          type="submit"
-          class="ui-btn-primary h-11 px-4 text-xs disabled:opacity-60"
-          :disabled="subLoading"
-        >
-          Agregar reclutador
-        </button>
-      </form>
-
-      <div v-if="members.length === 0" class="text-xs text-ink-muted">
-        No hay miembros registrados aún.
-      </div>
-
-      <div v-else class="divide-y divide-border rounded-xl border border-border bg-surface">
-        <div
-          v-for="member in members"
-          :key="member.id"
-          class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs"
-        >
-          <div>
-            <p class="font-semibold text-ink">{{ member.email }}</p>
-            <p class="text-[11px] capitalize text-ink-muted">
-              {{ member.role }} · {{ member.active ? "Activo" : "Inactivo" }}
-            </p>
-          </div>
-          <button
-            v-if="isOwner && member.role !== 'owner'"
-            type="button"
-            class="ui-btn-secondary h-8 px-3 text-xs"
-            :disabled="subLoading"
-            @click="toggleMemberStatus(member)"
-          >
-            {{ member.active ? "Desactivar" : "Reactivar" }}
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <div
-      v-if="!isFirstSetup"
-      class="space-y-4 rounded-2xl border border-border bg-canvas p-6"
-    >
-      <div class="border-b border-border pb-3">
-        <h2 class="text-sm font-semibold text-ink">
-          Historial de aprobaciones
-        </h2>
-      </div>
-
-      <div v-if="approvalLogs.length === 0" class="text-xs text-ink-muted">
-        Sin movimientos de revisión registrados aún.
-      </div>
-
-      <div v-else class="space-y-2.5">
-        <div
-          v-for="log in approvalLogs"
-          :key="log.id"
-          class="rounded-xl border border-border bg-surface p-4 text-xs"
-        >
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="font-semibold capitalize text-brand-primary">
-              {{ log.fromStatusName || "inicio" }} → {{ log.toStatusName }}
-            </span>
-            <span class="text-[11px] text-ink-muted">
-              {{ formatDateTime(log.createdAt) }}
-            </span>
-          </div>
-          <p v-if="log.comment" class="mt-1.5 text-ink-secondary">
-            {{ log.comment }}
-          </p>
-          <p class="mt-1 text-[11px] text-ink-muted">
-            Revisado por: {{ log.reviewedByName || log.reviewedByEmail || "Sistema" }}
-          </p>
-        </div>
-
-        <MoleculesPageNavigator
-          :total="logsPagination.total"
-          :page="logsPagination.page"
-          :total-pages="logsPagination.totalPages"
-          :change-page="changeApprovalLogsPage"
-        />
-      </div>
-    </div>
   </div>
 </template>
 
@@ -532,8 +420,7 @@ const companyStore = useCompanyStore();
 const catalogStore = useCatalogStore();
 
 const { authData } = storeToRefs(authStore);
-const { profile, members, approvalLogs, logsPagination, loading, subLoading } =
-  storeToRefs(companyStore);
+const { profile, loading, subLoading } = storeToRefs(companyStore);
 const {
   countries,
   states,
@@ -548,8 +435,6 @@ const {
 
 const form = reactive<CompanyProfile>(structuredClone(initialCompanyProfileState));
 const resubmitComment = ref("");
-const newMemberEmail = ref("");
-const newMemberPassword = ref("");
 
 const hasProfileId = computed(() => profile.value.id !== undefined);
 
@@ -613,17 +498,9 @@ onMounted(async () => {
       syncForm();
       if (form.countryId) await catalogStore.getStates(form.countryId);
       if (form.stateId) await catalogStore.getCities(form.stateId);
-      await Promise.allSettled([
-        companyStore.getMembers(),
-        companyStore.getApprovalLogs(1, 10),
-      ]);
     }
   }
 });
-
-const changeApprovalLogsPage = async (page: number) => {
-  await companyStore.getApprovalLogs(page, 10);
-};
 
 const handleSave = async () => {
   if (!form.countryId || !form.stateId || !form.cityId) {
@@ -642,7 +519,6 @@ const handleSave = async () => {
         ? "Perfil de empresa completado exitosamente."
         : "Perfil de empresa actualizado exitosamente.",
     );
-    await companyStore.getMembers();
   } else {
     toast.error(result.getError?.msg || "Error al guardar el perfil de empresa.");
   }
@@ -674,37 +550,6 @@ const handleResubmit = async () => {
     toast.success(result.getMessage || "Empresa reenviada a revisión.");
   } else {
     toast.error(result.getError?.msg || "No se pudo reenviar a revisión.");
-  }
-};
-
-const handleAddMember = async () => {
-  if (newMemberPassword.value.length < 6 || newMemberPassword.value.length > 72) {
-    toast.error("La contraseña debe tener entre 6 y 72 caracteres.");
-    return;
-  }
-
-  const result = await companyStore.addMember(
-    newMemberEmail.value.trim(),
-    newMemberPassword.value,
-  );
-  if (result.isSuccess) {
-    newMemberEmail.value = "";
-    newMemberPassword.value = "";
-    toast.success(result.getMessage || "Reclutador agregado exitosamente.");
-  } else {
-    toast.error(result.getError?.msg || "No se pudo agregar al reclutador.");
-  }
-};
-
-const toggleMemberStatus = async (member: CompanyMember) => {
-  const result = await companyStore.updateMemberStatus(
-    member.id,
-    !member.active,
-  );
-  if (result.isSuccess) {
-    toast.success(result.getMessage || "Estatus actualizado.");
-  } else {
-    toast.error(result.getError?.msg || "No se pudo actualizar el estatus.");
   }
 };
 </script>

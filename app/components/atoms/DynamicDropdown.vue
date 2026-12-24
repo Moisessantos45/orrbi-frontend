@@ -50,7 +50,7 @@
 
       <div
         v-if="isOpen"
-        class="fixed z-50 mt-1.5 min-w-36 overflow-hidden rounded-2xl border border-border bg-surface shadow-ui-modal"
+        class="fixed z-50 min-w-36 overflow-hidden rounded-2xl border border-border bg-surface shadow-ui-modal"
         :style="dropdownStyle"
       >
         <div v-if="searchable" class="border-b border-border p-2">
@@ -65,7 +65,8 @@
 
         <div
           ref="listRef"
-          class="max-h-60 overflow-y-auto p-1.5"
+          class="overflow-y-auto p-1.5"
+          :style="{ maxHeight: listMaxHeight }"
           @scroll="handleScroll"
         >
           <button
@@ -142,10 +143,12 @@ const isOpen = ref(false);
 const buttonRef = ref<HTMLElement | null>(null);
 const listRef = ref<HTMLElement | null>(null);
 const searchQuery = ref("");
+const listMaxHeight = ref("240px");
 let searchTimer: ReturnType<typeof setTimeout>;
 
 const dropdownStyle = ref({
-  top: "0px",
+  top: "auto",
+  bottom: "auto",
   left: "auto",
   right: "auto",
   width: "auto",
@@ -155,6 +158,46 @@ const currentOption = computed(
   () =>
     props.options.find((o) => o.id === props.modelValue) || props.options[0],
 );
+
+const updatePosition = () => {
+  const rect = buttonRef.value?.getBoundingClientRect();
+  if (!rect) return;
+
+  const gap = 6;
+  const edgePadding = 12;
+  const searchHeaderHeight = props.searchable ? 49 : 0;
+  const desiredListHeight = 240;
+  const desiredTotalHeight = desiredListHeight + searchHeaderHeight + 12;
+
+  const spaceBelow = window.innerHeight - rect.bottom - gap - edgePadding;
+  const spaceAbove = rect.top - gap - edgePadding;
+  const openUpward = spaceBelow < desiredTotalHeight && spaceAbove > spaceBelow;
+
+  const availableVertical = openUpward ? spaceAbove : spaceBelow;
+  const clampedListHeight = Math.max(
+    110,
+    Math.min(desiredListHeight, availableVertical - searchHeaderHeight - 12),
+  );
+  listMaxHeight.value = `${clampedListHeight}px`;
+
+  const horizontal =
+    props.align === "right"
+      ? {
+          right: `${Math.max(edgePadding, window.innerWidth - rect.right)}px`,
+          left: "auto",
+        }
+      : {
+          left: `${Math.max(edgePadding, rect.left)}px`,
+          right: "auto",
+        };
+
+  dropdownStyle.value = {
+    top: openUpward ? "auto" : `${rect.bottom + gap}px`,
+    bottom: openUpward ? `${window.innerHeight - rect.top + gap}px` : "auto",
+    ...horizontal,
+    width: `${rect.width}px`,
+  };
+};
 
 const closeDropdown = () => {
   isOpen.value = false;
@@ -189,28 +232,24 @@ const toggleDropdown = () => {
   if (props.disabled) return;
 
   if (!isOpen.value) {
-    const rect = buttonRef.value?.getBoundingClientRect();
-    if (rect) {
-      if (props.align === "right") {
-        dropdownStyle.value = {
-          top: `${rect.bottom + 6}px`,
-          right: `${window.innerWidth - rect.right}px`,
-          left: "auto",
-          width: `${rect.width}px`,
-        };
-      } else {
-        dropdownStyle.value = {
-          top: `${rect.bottom + 6}px`,
-          left: `${rect.left}px`,
-          right: "auto",
-          width: `${rect.width}px`,
-        };
-      }
-    }
+    updatePosition();
+    isOpen.value = true;
   } else {
     closeDropdown();
-    return;
   }
-  isOpen.value = !isOpen.value;
 };
+
+const handleWindowResize = () => {
+  if (isOpen.value) {
+    updatePosition();
+  }
+};
+
+onMounted(() => {
+  window.addEventListener("resize", handleWindowResize);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("resize", handleWindowResize);
+});
 </script>

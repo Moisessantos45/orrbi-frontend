@@ -225,9 +225,11 @@ import {
   ClipboardList,
   Database,
   FileCode2,
+  History,
   LogOut,
   Menu,
   Search,
+  ShieldCheck,
   Sparkles,
   User as UserIcon,
   Users,
@@ -278,13 +280,17 @@ const navItems = computed<NavItem[]>(() => {
       { label: "Mis postulaciones", to: "/applications", icon: ClipboardList },
       { label: "Editor CV", to: "/cv-editor", icon: FileCode2 },
       { label: "Mi perfil", to: "/profile", icon: UserIcon },
+      { label: "Seguridad", to: "/security", icon: ShieldCheck },
     ];
   }
 
   if (role === "company") {
     return [
       { label: "Mis vacantes", to: "/company/jobs", icon: Briefcase },
+      { label: "Reclutadores", to: "/company/members", icon: Users },
+      { label: "Historial", to: "/company/approval-logs", icon: History },
       { label: "Mi empresa", to: "/profile", icon: Building2 },
+      { label: "Seguridad", to: "/security", icon: ShieldCheck },
     ];
   }
 
@@ -293,6 +299,7 @@ const navItems = computed<NavItem[]>(() => {
       { label: "Empresas", to: "/staff/companies", icon: Building2 },
       { label: "Vacantes", to: "/staff/jobs", icon: Briefcase },
       { label: "Mi perfil", to: "/profile", icon: UserIcon },
+      { label: "Seguridad", to: "/security", icon: ShieldCheck },
     ];
   }
 
@@ -303,10 +310,14 @@ const navItems = computed<NavItem[]>(() => {
       { label: "Personal", to: "/staff/users", icon: Users },
       { label: "Catálogos", to: "/staff/catalogs", icon: Database },
       { label: "Mi perfil", to: "/profile", icon: UserIcon },
+      { label: "Seguridad", to: "/security", icon: ShieldCheck },
     ];
   }
 
-  return [{ label: "Mi perfil", to: "/profile", icon: UserIcon }];
+  return [
+    { label: "Mi perfil", to: "/profile", icon: UserIcon },
+    { label: "Seguridad", to: "/security", icon: ShieldCheck },
+  ];
 });
 
 const isNavItemDisabled = (to: string) => {

@@ -23,10 +23,6 @@
         No se pudo determinar el tipo de perfil para el rol asignado (ID:
         {{ authData.roleId }}).
       </div>
-
-      <ProfileSecuritySection
-        v-if="authData.fullProfile || profileType === 'staff'"
-      />
     </div>
   </div>
 </template>
