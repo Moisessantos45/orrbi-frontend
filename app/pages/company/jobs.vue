@@ -35,34 +35,26 @@
     </div>
 
     <div class="ui-workspace-card space-y-4 p-5">
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-end">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-end">
         <MoleculesInputField
           id="searchMyJobs"
-          v-model="searchQuery"
+          v-model="myPaginated.search"
           label="Buscar vacante"
           type="text"
           placeholder="Título o palabra clave..."
-          @keyup.enter="applyFilters"
+          @input="onSearchInput"
         />
 
         <div>
           <AtomsLabelAtom id="filterMyJobStatus" label="Estatus" />
           <AtomsDynamicDropdown
-            v-model="statusIdFilter"
+            v-model="myPaginated.statusId"
             :options="statusFilterOptions"
             default-label="Todos los estatus"
             rounded-class="rounded-xl"
-            @change="applyFilters"
+            @change="changePage(1)"
           />
         </div>
-
-        <button
-          type="button"
-          class="ui-btn-primary h-10 px-5 text-xs"
-          @click="applyFilters"
-        >
-          Buscar
-        </button>
       </div>
 
       <div v-if="loading" class="py-10 text-center text-xs text-ink-muted">
@@ -146,9 +138,9 @@
       </div>
 
       <MoleculesPageNavigator
-        :total="myPagination.total"
-        :page="myPagination.page"
-        :total-pages="myPagination.totalPages"
+        :total="myPaginated.total"
+        :page="myPaginated.page"
+        :total-pages="myPaginated.totalPages"
         :change-page="changePage"
       />
     </div>
@@ -562,6 +554,8 @@ definePageMeta({
   roles: ["company"],
 });
 
+const route = useRoute();
+const router = useRouter();
 const toast = useToast();
 const companyStore = useCompanyStore();
 const jobOfferStore = useJobOfferStore();
@@ -570,7 +564,7 @@ const catalogStore = useCatalogStore();
 const { profile: companyProfile } = storeToRefs(companyStore);
 const {
   myOffers,
-  myPagination,
+  myPaginated,
   currentOffer,
   offerSkills,
   offerLanguages,
@@ -581,9 +575,7 @@ const {
 } = storeToRefs(jobOfferStore);
 const { jobModalities, jobTypes, skills, languages } = storeToRefs(catalogStore);
 
-const searchQuery = ref("");
-const statusIdFilter = ref(0);
-const currentPage = ref(1);
+let searchTimer: ReturnType<typeof setTimeout>;
 
 const formModalOpen = ref(false);
 const editingOfferId = ref<number | null>(null);
@@ -668,18 +660,38 @@ const statusBadgeClass = (statusName: string) => {
   return "border-tag-red-border bg-tag-red-bg text-tag-red-fg";
 };
 
-const fetchOffers = async (page = currentPage.value) => {
-  currentPage.value = page;
-  await jobOfferStore.getMyJobOffers({
-    page,
-    pageSize: 10,
-    statusId: statusIdFilter.value || undefined,
-    search: searchQuery.value,
-  });
+const changePage = (newPage: number) => {
+  if (loading.value) return;
+  if (newPage < 1) return;
+  if (newPage > myPaginated.value.totalPages && newPage !== 1) return;
+
+  myPaginated.value.page = newPage;
+  jobOfferStore.getMyJobOffers();
 };
 
-const applyFilters = () => fetchOffers(1);
-const changePage = (page: number) => fetchOffers(page);
+const onSearchInput = () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    myPaginated.value.page = 1;
+    jobOfferStore.getMyJobOffers();
+  }, 500);
+};
+
+watch(
+  () => ({
+    search: myPaginated.value.search,
+    statusId: myPaginated.value.statusId,
+    page: myPaginated.value.page,
+  }),
+  (val) => {
+    const query: Record<string, string | number> = {};
+    if (val.search) query.search = val.search;
+    if (val.statusId) query.statusId = val.statusId;
+    if (val.page > 1) query.page = val.page;
+    router.replace({ query });
+  },
+  { deep: true },
+);
 
 const openCreateModal = () => {
   editingOfferId.value = null;
@@ -777,7 +789,7 @@ const handleSaveOffer = async () => {
   if (result.isSuccess) {
     formModalOpen.value = false;
     toast.success(result.getMessage || "Vacante guardada exitosamente.");
-    await fetchOffers(currentPage.value);
+    await jobOfferStore.getMyJobOffers();
   } else {
     toast.error(result.getError?.msg || "No se pudo guardar la vacante.");
   }
@@ -787,7 +799,7 @@ const handleResubmit = async (offer: JobOfferListItem) => {
   const result = await jobOfferStore.resubmitJobOffer(offer.id);
   if (result.isSuccess) {
     toast.success(result.getMessage || "Vacante reenviada a revisión.");
-    await fetchOffers(currentPage.value);
+    await jobOfferStore.getMyJobOffers();
   } else {
     toast.error(result.getError?.msg || "No se pudo reenviar la vacante.");
   }
@@ -797,7 +809,7 @@ const handleCloseOffer = async (offer: JobOfferListItem) => {
   const result = await jobOfferStore.closeJobOffer(offer.id);
   if (result.isSuccess) {
     toast.success(result.getMessage || "Vacante cerrada.");
-    await fetchOffers(currentPage.value);
+    await jobOfferStore.getMyJobOffers();
   } else {
     toast.error(result.getError?.msg || "No se pudo cerrar la vacante.");
   }
@@ -882,11 +894,18 @@ const changeLogsPage = async (page: number) => {
 };
 
 onMounted(async () => {
+  myPaginated.value.search =
+    typeof route.query.search === "string" ? route.query.search : "";
+  myPaginated.value.statusId = route.query.statusId
+    ? Number(route.query.statusId)
+    : 0;
+  myPaginated.value.page = route.query.page ? Number(route.query.page) : 1;
+
   await Promise.allSettled([
     companyStore.getProfile(),
     catalogStore.getJobModalities(),
     catalogStore.getJobTypes(),
-    fetchOffers(1),
+    jobOfferStore.getMyJobOffers(),
   ]);
 });
 </script>

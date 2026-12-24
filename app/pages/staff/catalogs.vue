@@ -28,7 +28,7 @@
         type="button"
         class="rounded-full px-3.5 py-2 text-xs font-semibold transition-colors"
         :class="
-          activeResource === tab.key
+          paginated.resource === tab.key
             ? 'bg-brand-primary text-white shadow-ui-xs'
             : 'border border-border bg-surface text-ink-secondary hover:border-brand-accent hover:text-brand-primary'
         "
@@ -38,12 +38,14 @@
       </button>
     </div>
 
-    <div class="ui-workspace-card p-5 space-y-4">
+    <div class="ui-workspace-card space-y-4 p-5">
       <div class="grid grid-cols-1 gap-3 md:grid-cols-4 md:items-end">
-        <div v-if="activeResource === 'states' || activeResource === 'cities'">
+        <div
+          v-if="paginated.resource === 'states' || paginated.resource === 'cities'"
+        >
           <AtomsLabelAtom id="filterCountry" label="País" />
           <AtomsDynamicDropdown
-            v-model="filterCountryId"
+            v-model="paginated.countryId"
             :options="countryOptions"
             default-label="Todos los países"
             rounded-class="rounded-xl"
@@ -51,45 +53,47 @@
           />
         </div>
 
-        <div v-if="activeResource === 'cities'">
+        <div v-if="paginated.resource === 'cities'">
           <AtomsLabelAtom id="filterState" label="Estado" />
           <AtomsDynamicDropdown
-            v-model="filterStateId"
+            v-model="paginated.stateId"
             :options="stateOptions"
-            :disabled="!filterCountryId"
+            :disabled="!paginated.countryId"
             default-label="Todos los estados"
             rounded-class="rounded-xl"
-            @change="loadItems"
+            @change="changePage(1)"
           />
         </div>
 
-        <div v-if="activeResource === 'careers'">
+        <div v-if="paginated.resource === 'careers'">
           <AtomsLabelAtom id="filterFaculty" label="Facultad" />
           <AtomsDynamicDropdown
-            v-model="filterFacultyId"
+            v-model="paginated.facultyId"
             :options="facultyOptions"
             default-label="Todas las facultades"
             rounded-class="rounded-xl"
-            @change="loadItems"
+            @change="changePage(1)"
           />
         </div>
 
         <MoleculesInputField
-          v-if="activeResource === 'skills'"
+          v-if="paginated.resource === 'skills'"
           id="filterCategory"
-          v-model="filterCategory"
+          v-model="paginated.category"
           label="Categoría (opcional)"
           type="text"
           placeholder="language, framework..."
-          @change="loadItems"
+          @input="onSearchInput"
         />
 
         <MoleculesInputField
+          v-if="isPaginatedResource"
           id="searchCatalog"
-          v-model="searchText"
+          v-model="paginated.search"
           label="Buscar"
           type="text"
-          placeholder="Filtrar por nombre..."
+          placeholder="Buscar por nombre..."
+          @input="onSearchInput"
         />
 
         <label
@@ -98,10 +102,10 @@
         >
           <input
             id="includeInactive"
-            v-model="includeInactive"
+            v-model="paginated.includeInactive"
             type="checkbox"
             class="size-4 cursor-pointer rounded border-border accent-brand-primary"
-            @change="loadItems"
+            @change="changePage(1)"
           />
           <span>Mostrar inactivos</span>
         </label>
@@ -115,7 +119,7 @@
       </div>
 
       <div
-        v-else-if="filteredItems.length === 0"
+        v-else-if="adminItems.length === 0"
         class="rounded-2xl border border-border bg-canvas py-10 text-center text-xs text-ink-muted"
       >
         No se encontraron registros para este catálogo.
@@ -128,7 +132,7 @@
               <th class="px-3 py-3 font-semibold">ID</th>
               <th class="px-3 py-3 font-semibold">Nombre</th>
               <th
-                v-if="activeResource === 'skills'"
+                v-if="paginated.resource === 'skills'"
                 class="px-3 py-3 font-semibold"
               >
                 Categoría
@@ -139,14 +143,14 @@
           </thead>
           <tbody class="divide-y divide-border">
             <tr
-              v-for="item in filteredItems"
+              v-for="item in adminItems"
               :key="item.id"
               class="transition-colors hover:bg-canvas/70"
             >
               <td class="px-3 py-3 font-mono text-ink-muted">#{{ item.id }}</td>
               <td class="px-3 py-3 font-semibold text-ink">{{ item.name }}</td>
               <td
-                v-if="activeResource === 'skills'"
+                v-if="paginated.resource === 'skills'"
                 class="px-3 py-3 text-ink-secondary"
               >
                 {{ item.category || "—" }}
@@ -191,6 +195,13 @@
           </tbody>
         </table>
       </div>
+
+      <MoleculesPageNavigator
+        :total="paginated.total"
+        :page="paginated.page"
+        :total-pages="paginated.totalPages"
+        :change-page="changePage"
+      />
     </div>
 
     <MoleculesBaseModal
@@ -202,7 +213,9 @@
       @confirm="handleSaveModal"
     >
       <div class="space-y-4">
-        <div v-if="activeResource === 'states' || activeResource === 'cities'">
+        <div
+          v-if="paginated.resource === 'states' || paginated.resource === 'cities'"
+        >
           <AtomsLabelAtom id="modalCountry" label="País" />
           <AtomsDynamicDropdown
             v-model="modalCountryId"
@@ -213,7 +226,7 @@
           />
         </div>
 
-        <div v-if="activeResource === 'cities'">
+        <div v-if="paginated.resource === 'cities'">
           <AtomsLabelAtom id="modalState" label="Estado" />
           <AtomsDynamicDropdown
             v-model="modalStateId"
@@ -224,7 +237,7 @@
           />
         </div>
 
-        <div v-if="activeResource === 'careers'">
+        <div v-if="paginated.resource === 'careers'">
           <AtomsLabelAtom id="modalFaculty" label="Facultad" />
           <AtomsDynamicDropdown
             v-model="modalFacultyId"
@@ -244,7 +257,7 @@
         />
 
         <MoleculesInputField
-          v-if="activeResource === 'skills'"
+          v-if="paginated.resource === 'skills'"
           id="modalCategory"
           v-model="modalCategory"
           label="Categoría"
@@ -267,9 +280,11 @@ definePageMeta({
   roles: ["admin", "manager"],
 });
 
+const route = useRoute();
+const router = useRouter();
 const toast = useToast();
 const catalogStore = useCatalogStore();
-const { adminItems, adminLoading, countries, states, faculties } =
+const { adminItems, paginated, adminLoading, countries, states, faculties } =
   storeToRefs(catalogStore);
 
 const resourceTabs: { key: CatalogResource; label: string }[] = [
@@ -284,13 +299,9 @@ const resourceTabs: { key: CatalogResource; label: string }[] = [
   { key: "skills", label: "Habilidades" },
 ];
 
-const activeResource = ref<CatalogResource>("countries");
-const includeInactive = ref(true);
-const searchText = ref("");
-const filterCountryId = ref(0);
-const filterStateId = ref(0);
-const filterFacultyId = ref(0);
-const filterCategory = ref("");
+const validResources = resourceTabs.map((t) => t.key);
+
+let searchTimer: ReturnType<typeof setTimeout>;
 
 const modalOpen = ref(false);
 const editingId = ref<number | null>(null);
@@ -299,6 +310,10 @@ const modalCategory = ref("");
 const modalCountryId = ref(0);
 const modalStateId = ref(0);
 const modalFacultyId = ref(0);
+
+const isPaginatedResource = computed(() =>
+  ["countries", "states", "cities", "skills"].includes(paginated.value.resource),
+);
 
 const countryOptions = computed(() =>
   transformToDropdownOptions(countries.value, "Selecciona un país"),
@@ -312,59 +327,73 @@ const facultyOptions = computed(() =>
   transformToDropdownOptions(faculties.value, "Selecciona una facultad"),
 );
 
-const filteredItems = computed(() => {
-  const q = searchText.value.trim().toLowerCase();
-  if (!q) return adminItems.value;
-  return adminItems.value.filter(
-    (item) =>
-      item.name.toLowerCase().includes(q) ||
-      item.category.toLowerCase().includes(q),
-  );
-});
+const changePage = (newPage: number) => {
+  if (adminLoading.value) return;
+  if (newPage < 1) return;
+  if (newPage > paginated.value.totalPages && newPage !== 1) return;
 
-const loadItems = async () => {
-  await catalogStore.getAdminCatalog(activeResource.value, {
-    includeInactive: includeInactive.value,
-    countryId:
-      activeResource.value === "states" && filterCountryId.value
-        ? filterCountryId.value
-        : undefined,
-    stateId:
-      activeResource.value === "cities" && filterStateId.value
-        ? filterStateId.value
-        : undefined,
-    facultyId:
-      activeResource.value === "careers" && filterFacultyId.value
-        ? filterFacultyId.value
-        : undefined,
-    category:
-      activeResource.value === "skills" ? filterCategory.value : undefined,
-  });
+  paginated.value.page = newPage;
+  catalogStore.getAdminCatalog();
 };
 
+const onSearchInput = () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    paginated.value.page = 1;
+    catalogStore.getAdminCatalog();
+  }, 500);
+};
+
+watch(
+  () => ({
+    resource: paginated.value.resource,
+    search: paginated.value.search,
+    countryId: paginated.value.countryId,
+    stateId: paginated.value.stateId,
+    facultyId: paginated.value.facultyId,
+    category: paginated.value.category,
+    page: paginated.value.page,
+  }),
+  (val) => {
+    const query: Record<string, string | number> = {};
+    if (val.resource && val.resource !== "countries") query.resource = val.resource;
+    if (val.search) query.search = val.search;
+    if (val.countryId) query.countryId = val.countryId;
+    if (val.stateId) query.stateId = val.stateId;
+    if (val.facultyId) query.facultyId = val.facultyId;
+    if (val.category) query.category = val.category;
+    if (val.page > 1) query.page = val.page;
+    router.replace({ query });
+  },
+  { deep: true },
+);
+
 const selectResource = async (resource: CatalogResource) => {
-  activeResource.value = resource;
-  searchText.value = "";
+  paginated.value.resource = resource;
+  paginated.value.search = "";
+  paginated.value.category = "";
+  paginated.value.page = 1;
   if (resource === "states" || resource === "cities") {
     await catalogStore.getCountries();
   }
   if (resource === "careers") {
     await catalogStore.getFaculties();
   }
-  await loadItems();
+  await catalogStore.getAdminCatalog();
 };
 
 const handleFilterCountryChange = async () => {
-  filterStateId.value = 0;
-  if (activeResource.value === "cities") {
-    await catalogStore.getStates(filterCountryId.value);
+  paginated.value.stateId = 0;
+  paginated.value.page = 1;
+  if (paginated.value.resource === "cities") {
+    await catalogStore.getStates(paginated.value.countryId);
   }
-  await loadItems();
+  await catalogStore.getAdminCatalog();
 };
 
 const handleModalCountryChange = async () => {
   modalStateId.value = 0;
-  if (activeResource.value === "cities") {
+  if (paginated.value.resource === "cities") {
     await catalogStore.getStates(modalCountryId.value);
   }
 };
@@ -373,9 +402,9 @@ const openCreateModal = () => {
   editingId.value = null;
   modalName.value = "";
   modalCategory.value = "";
-  modalCountryId.value = filterCountryId.value;
-  modalStateId.value = filterStateId.value;
-  modalFacultyId.value = filterFacultyId.value;
+  modalCountryId.value = paginated.value.countryId;
+  modalStateId.value = paginated.value.stateId;
+  modalFacultyId.value = paginated.value.facultyId;
   modalOpen.value = true;
 };
 
@@ -383,10 +412,10 @@ const openEditModal = async (item: CatalogAdminItem) => {
   editingId.value = item.id;
   modalName.value = item.name;
   modalCategory.value = item.category;
-  modalCountryId.value = item.countryId ?? filterCountryId.value;
-  modalStateId.value = item.stateId ?? filterStateId.value;
-  modalFacultyId.value = item.facultyId ?? filterFacultyId.value;
-  if (activeResource.value === "cities" && modalCountryId.value) {
+  modalCountryId.value = item.countryId ?? paginated.value.countryId;
+  modalStateId.value = item.stateId ?? paginated.value.stateId;
+  modalFacultyId.value = item.facultyId ?? paginated.value.facultyId;
+  if (paginated.value.resource === "cities" && modalCountryId.value) {
     await catalogStore.getStates(modalCountryId.value);
   }
   modalOpen.value = true;
@@ -398,9 +427,10 @@ const handleSaveModal = async () => {
     return;
   }
 
+  const resource = paginated.value.resource;
   const payload: Record<string, unknown> = { name: modalName.value.trim() };
 
-  if (activeResource.value === "states") {
+  if (resource === "states") {
     if (!modalCountryId.value) {
       toast.error("Selecciona un país.");
       return;
@@ -408,7 +438,7 @@ const handleSaveModal = async () => {
     payload.country_id = modalCountryId.value;
   }
 
-  if (activeResource.value === "cities") {
+  if (resource === "cities") {
     if (!modalStateId.value) {
       toast.error("Selecciona un estado.");
       return;
@@ -416,7 +446,7 @@ const handleSaveModal = async () => {
     payload.state_id = modalStateId.value;
   }
 
-  if (activeResource.value === "careers") {
+  if (resource === "careers") {
     if (!modalFacultyId.value) {
       toast.error("Selecciona una facultad.");
       return;
@@ -424,7 +454,7 @@ const handleSaveModal = async () => {
     payload.faculty_id = modalFacultyId.value;
   }
 
-  if (activeResource.value === "skills") {
+  if (resource === "skills") {
     if (!modalCategory.value.trim()) {
       toast.error("La categoría es obligatoria.");
       return;
@@ -433,17 +463,13 @@ const handleSaveModal = async () => {
   }
 
   const result = editingId.value
-    ? await catalogStore.updateCatalogItem(
-        activeResource.value,
-        editingId.value,
-        payload,
-      )
-    : await catalogStore.createCatalogItem(activeResource.value, payload);
+    ? await catalogStore.updateCatalogItem(resource, editingId.value, payload)
+    : await catalogStore.createCatalogItem(resource, payload);
 
   if (result.isSuccess) {
     modalOpen.value = false;
     toast.success(result.getMessage || "Operación exitosa.");
-    await loadItems();
+    await catalogStore.getAdminCatalog();
   } else {
     toast.error(result.getError?.msg || "No se pudo guardar el registro.");
   }
@@ -451,19 +477,50 @@ const handleSaveModal = async () => {
 
 const toggleStatus = async (item: CatalogAdminItem) => {
   const result = await catalogStore.updateCatalogItemStatus(
-    activeResource.value,
+    paginated.value.resource,
     item.id,
     !item.active,
   );
   if (result.isSuccess) {
     toast.success(result.getMessage || "Estatus actualizado.");
-    await loadItems();
+    await catalogStore.getAdminCatalog();
   } else {
     toast.error(result.getError?.msg || "No se pudo cambiar el estatus.");
   }
 };
 
-onMounted(() => {
-  loadItems();
+onMounted(async () => {
+  const qResource = route.query.resource as CatalogResource | undefined;
+  paginated.value.resource =
+    qResource && validResources.includes(qResource) ? qResource : "countries";
+  paginated.value.search =
+    typeof route.query.search === "string" ? route.query.search : "";
+  paginated.value.countryId = route.query.countryId
+    ? Number(route.query.countryId)
+    : 0;
+  paginated.value.stateId = route.query.stateId
+    ? Number(route.query.stateId)
+    : 0;
+  paginated.value.facultyId = route.query.facultyId
+    ? Number(route.query.facultyId)
+    : 0;
+  paginated.value.category =
+    typeof route.query.category === "string" ? route.query.category : "";
+  paginated.value.page = route.query.page ? Number(route.query.page) : 1;
+
+  if (
+    paginated.value.resource === "states" ||
+    paginated.value.resource === "cities"
+  ) {
+    await catalogStore.getCountries();
+    if (paginated.value.resource === "cities" && paginated.value.countryId) {
+      await catalogStore.getStates(paginated.value.countryId);
+    }
+  }
+  if (paginated.value.resource === "careers") {
+    await catalogStore.getFaculties();
+  }
+
+  await catalogStore.getAdminCatalog();
 });
 </script>

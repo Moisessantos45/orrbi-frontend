@@ -19,6 +19,16 @@ interface CatalogAdminItem {
   category: string;
 }
 
+interface CatalogPagination extends Pagination {
+  resource: CatalogResource;
+  includeInactive: boolean;
+  countryId: number;
+  stateId: number;
+  facultyId: number;
+  category: string;
+  search: string;
+}
+
 const initialCatalogAdminItemState: CatalogAdminItem = {
   id: 0,
   name: "",
@@ -29,5 +39,17 @@ const initialCatalogAdminItemState: CatalogAdminItem = {
   category: "",
 };
 
-export { initialCatalogAdminItemState };
-export type { CatalogAdminItem, CatalogResource };
+const initialCatalogPagination: CatalogPagination = {
+  ...initialPaginationState,
+  pageSize: 20,
+  resource: "countries",
+  includeInactive: true,
+  countryId: 0,
+  stateId: 0,
+  facultyId: 0,
+  category: "",
+  search: "",
+};
+
+export { initialCatalogAdminItemState, initialCatalogPagination };
+export type { CatalogAdminItem, CatalogPagination, CatalogResource };

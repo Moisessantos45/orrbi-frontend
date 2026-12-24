@@ -3,14 +3,16 @@ export const useJobOfferStore = defineStore("jobOffer", () => {
   const { exec: execSub, loading: subLoading } = useApiResult();
 
   const publicOffers = ref<JobOfferListItem[]>([]);
-  const publicPagination = ref<Pagination>(
-    structuredClone(initialPaginationState),
+  const publicPaginated = reactive<JobOfferPagination>(
+    structuredClone(initialJobOfferPagination),
   );
   const myOffers = ref<JobOfferListItem[]>([]);
-  const myPagination = ref<Pagination>(structuredClone(initialPaginationState));
+  const myPaginated = reactive<JobOfferPagination>(
+    structuredClone(initialJobOfferPagination),
+  );
   const staffOffers = ref<JobOfferListItem[]>([]);
-  const staffPagination = ref<Pagination>(
-    structuredClone(initialPaginationState),
+  const staffPaginated = reactive<JobOfferPagination>(
+    structuredClone(initialJobOfferPagination),
   );
 
   const currentOffer = ref<JobOfferDetail>(
@@ -19,51 +21,35 @@ export const useJobOfferStore = defineStore("jobOffer", () => {
   const offerSkills = ref<JobOfferSkill[]>([]);
   const offerLanguages = ref<JobOfferLanguage[]>([]);
   const approvalLogs = ref<JobOfferApprovalLog[]>([]);
-  const logsPagination = ref<Pagination>(
+  const logsPagination = reactive<Pagination>(
     structuredClone(initialPaginationState),
   );
 
-  const getPublicJobOffers = async (params?: {
-    page?: number;
-    pageSize?: number;
-    audience?: string;
-    modalityId?: number;
-    typeId?: number;
-    minSalary?: number;
-    search?: string;
-    lat?: number;
-    lng?: number;
-    radiusKm?: number;
-  }) => {
-    const query: Record<string, unknown> = {
-      page: params?.page ?? 1,
-      page_size: params?.pageSize ?? 10,
+  const getPublicJobOffers = async () => {
+    const params: Record<string, unknown> = {
+      page: publicPaginated.page,
+      page_size: publicPaginated.pageSize,
     };
-    if (params?.audience) query.audience = params.audience;
-    if (params?.modalityId) query.modality_id = params.modalityId;
-    if (params?.typeId) query.type_id = params.typeId;
-    if (params?.minSalary) query.min_salary = params.minSalary;
-    if (params?.search?.trim()) query.search = params.search.trim();
-    if (params?.lat !== undefined && params?.lng !== undefined) {
-      query.lat = params.lat;
-      query.lng = params.lng;
-      if (params?.radiusKm) query.radius_km = params.radiusKm;
-    }
+    if (publicPaginated.audience) params.audience = publicPaginated.audience;
+    if (publicPaginated.modalityId) params.modality_id = publicPaginated.modalityId;
+    if (publicPaginated.typeId) params.type_id = publicPaginated.typeId;
+    if (publicPaginated.minSalary) params.min_salary = publicPaginated.minSalary;
+    if (publicPaginated.search.trim()) params.search = publicPaginated.search.trim();
 
-    return await exec(() => apiPublic.get("/job-offers", { params: query }), {
+    return await exec(() => apiPublic.get("/job-offers", { params }), {
       mapper(res) {
         const list = Array.isArray(res.data?.data) ? res.data.data : [];
-        const paginate = res.data?.paginate
+        const meta = res.data?.paginate
           ? mapperPagination(res.data.paginate)
           : structuredClone(initialPaginationState);
         return {
           items: list.map(mapperJobOfferListItem),
-          paginate,
+          meta,
         };
       },
-      onSuccess: ({ items, paginate }) => {
+      onSuccess: ({ items, meta }) => {
         publicOffers.value = items;
-        publicPagination.value = paginate;
+        Object.assign(publicPaginated, meta);
       },
       onError: (_) => {},
     });
@@ -111,39 +97,31 @@ export const useJobOfferStore = defineStore("jobOffer", () => {
     });
   };
 
-  const getMyJobOffers = async (params?: {
-    page?: number;
-    pageSize?: number;
-    statusId?: number;
-    search?: string;
-  }) => {
-    const query: Record<string, unknown> = {
-      page: params?.page ?? 1,
-      page_size: params?.pageSize ?? 10,
+  const getMyJobOffers = async () => {
+    const params: Record<string, unknown> = {
+      page: myPaginated.page,
+      page_size: myPaginated.pageSize,
     };
-    if (params?.statusId) query.status_id = params.statusId;
-    if (params?.search?.trim()) query.search = params.search.trim();
+    if (myPaginated.statusId) params.status_id = myPaginated.statusId;
+    if (myPaginated.search.trim()) params.search = myPaginated.search.trim();
 
-    return await exec(
-      () => apiAuth.get("/job-offers/mine", { params: query }),
-      {
-        mapper(res) {
-          const list = Array.isArray(res.data?.data) ? res.data.data : [];
-          const paginate = res.data?.paginate
-            ? mapperPagination(res.data.paginate)
-            : structuredClone(initialPaginationState);
-          return {
-            items: list.map(mapperJobOfferListItem),
-            paginate,
-          };
-        },
-        onSuccess: ({ items, paginate }) => {
-          myOffers.value = items;
-          myPagination.value = paginate;
-        },
-        onError: (_) => {},
+    return await exec(() => apiAuth.get("/job-offers/mine", { params }), {
+      mapper(res) {
+        const list = Array.isArray(res.data?.data) ? res.data.data : [];
+        const meta = res.data?.paginate
+          ? mapperPagination(res.data.paginate)
+          : structuredClone(initialPaginationState);
+        return {
+          items: list.map(mapperJobOfferListItem),
+          meta,
+        };
       },
-    );
+      onSuccess: ({ items, meta }) => {
+        myOffers.value = items;
+        Object.assign(myPaginated, meta);
+      },
+      onError: (_) => {},
+    });
   };
 
   const createJobOffer = async (payload: JobOfferFormPayload) => {
@@ -214,7 +192,7 @@ export const useJobOfferStore = defineStore("jobOffer", () => {
         },
         onSuccess: ({ items, paginate }) => {
           approvalLogs.value = items;
-          logsPagination.value = paginate;
+          Object.assign(logsPagination, paginate);
         },
         onError: (_) => {},
       },
@@ -289,41 +267,32 @@ export const useJobOfferStore = defineStore("jobOffer", () => {
     return result;
   };
 
-  const getStaffJobOffers = async (params?: {
-    page?: number;
-    pageSize?: number;
-    statusId?: number;
-    companyId?: number;
-    search?: string;
-  }) => {
-    const query: Record<string, unknown> = {
-      page: params?.page ?? 1,
-      page_size: params?.pageSize ?? 10,
+  const getStaffJobOffers = async () => {
+    const params: Record<string, unknown> = {
+      page: staffPaginated.page,
+      page_size: staffPaginated.pageSize,
     };
-    if (params?.statusId) query.status_id = params.statusId;
-    if (params?.companyId) query.company_id = params.companyId;
-    if (params?.search?.trim()) query.search = params.search.trim();
+    if (staffPaginated.statusId) params.status_id = staffPaginated.statusId;
+    if (staffPaginated.companyId) params.company_id = staffPaginated.companyId;
+    if (staffPaginated.search.trim()) params.search = staffPaginated.search.trim();
 
-    return await exec(
-      () => apiAuth.get("/staff/job-offers", { params: query }),
-      {
-        mapper(res) {
-          const list = Array.isArray(res.data?.data) ? res.data.data : [];
-          const paginate = res.data?.paginate
-            ? mapperPagination(res.data.paginate)
-            : structuredClone(initialPaginationState);
-          return {
-            items: list.map(mapperJobOfferListItem),
-            paginate,
-          };
-        },
-        onSuccess: ({ items, paginate }) => {
-          staffOffers.value = items;
-          staffPagination.value = paginate;
-        },
-        onError: (_) => {},
+    return await exec(() => apiAuth.get("/staff/job-offers", { params }), {
+      mapper(res) {
+        const list = Array.isArray(res.data?.data) ? res.data.data : [];
+        const meta = res.data?.paginate
+          ? mapperPagination(res.data.paginate)
+          : structuredClone(initialPaginationState);
+        return {
+          items: list.map(mapperJobOfferListItem),
+          meta,
+        };
       },
-    );
+      onSuccess: ({ items, meta }) => {
+        staffOffers.value = items;
+        Object.assign(staffPaginated, meta);
+      },
+      onError: (_) => {},
+    });
   };
 
   const reviewJobOffer = async (
@@ -369,7 +338,7 @@ export const useJobOfferStore = defineStore("jobOffer", () => {
         },
         onSuccess: ({ items, paginate }) => {
           approvalLogs.value = items;
-          logsPagination.value = paginate;
+          Object.assign(logsPagination, paginate);
         },
         onError: (_) => {},
       },
@@ -378,11 +347,11 @@ export const useJobOfferStore = defineStore("jobOffer", () => {
 
   return {
     publicOffers,
-    publicPagination,
+    publicPaginated,
     myOffers,
-    myPagination,
+    myPaginated,
     staffOffers,
-    staffPagination,
+    staffPaginated,
     currentOffer,
     offerSkills,
     offerLanguages,

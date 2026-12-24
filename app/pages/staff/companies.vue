@@ -22,34 +22,26 @@
     </div>
 
     <div class="ui-workspace-card p-5 space-y-4">
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-end">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-end">
         <MoleculesInputField
           id="searchCompanies"
-          v-model="searchQuery"
+          v-model="paginated.search"
           label="Buscar empresa"
           type="text"
           placeholder="Nombre comercial, razón social o RFC..."
-          @keyup.enter="applyFilters"
+          @input="onSearchInput"
         />
 
         <div>
           <AtomsLabelAtom id="filterCompanyStatus" label="Filtrar por estatus" />
           <AtomsDynamicDropdown
-            v-model="statusIdFilter"
+            v-model="paginated.statusId"
             :options="statusFilterOptions"
             default-label="Todos los estatus"
             rounded-class="rounded-xl"
-            @change="applyFilters"
+            @change="changePage(1)"
           />
         </div>
-
-        <button
-          type="button"
-          class="ui-btn-primary h-10 px-5 text-xs"
-          @click="applyFilters"
-        >
-          Buscar
-        </button>
       </div>
 
       <div v-if="loading" class="py-10 text-center text-xs text-ink-muted">
@@ -128,10 +120,10 @@
       </div>
 
       <MoleculesPageNavigator
-        :total="companiesPagination.total"
-        :page="companiesPagination.page"
-        :total-pages="companiesPagination.totalPages"
-        :change-page="changeCompaniesPage"
+        :total="paginated.total"
+        :page="paginated.page"
+        :total-pages="paginated.totalPages"
+        :change-page="changePage"
       />
     </div>
 
@@ -408,13 +400,15 @@ definePageMeta({
   roles: ["admin", "manager", "coordinator"],
 });
 
+const route = useRoute();
+const router = useRouter();
 const toast = useToast();
 const staffStore = useStaffStore();
 const catalogStore = useCatalogStore();
 
 const {
   companies,
-  companiesPagination,
+  paginated,
   companyApprovalLogs,
   approvalLogsPagination,
   loading,
@@ -422,9 +416,7 @@ const {
 } = storeToRefs(staffStore);
 const { countries, states, cities } = storeToRefs(catalogStore);
 
-const searchQuery = ref("");
-const statusIdFilter = ref(0);
-const currentPage = ref(1);
+let searchTimer: ReturnType<typeof setTimeout>;
 
 const selectedCompany = ref<StaffCompanyListItem | null>(null);
 const reviewModalOpen = ref(false);
@@ -482,23 +474,38 @@ const statusBadgeClass = (statusName: string) => {
   return "border-tag-red-border bg-tag-red-bg text-tag-red-fg";
 };
 
-const fetchCompanies = async (page = currentPage.value) => {
-  currentPage.value = page;
-  await staffStore.getCompanies({
-    page,
-    pageSize: 10,
-    statusId: statusIdFilter.value || undefined,
-    search: searchQuery.value,
-  });
+const changePage = (newPage: number) => {
+  if (loading.value) return;
+  if (newPage < 1) return;
+  if (newPage > paginated.value.totalPages && newPage !== 1) return;
+
+  paginated.value.page = newPage;
+  staffStore.getCompanies();
 };
 
-const applyFilters = () => {
-  fetchCompanies(1);
+const onSearchInput = () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    paginated.value.page = 1;
+    staffStore.getCompanies();
+  }, 500);
 };
 
-const changeCompaniesPage = (page: number) => {
-  fetchCompanies(page);
-};
+watch(
+  () => ({
+    search: paginated.value.search,
+    statusId: paginated.value.statusId,
+    page: paginated.value.page,
+  }),
+  (val) => {
+    const query: Record<string, string | number> = {};
+    if (val.search) query.search = val.search;
+    if (val.statusId) query.statusId = val.statusId;
+    if (val.page > 1) query.page = val.page;
+    router.replace({ query });
+  },
+  { deep: true },
+);
 
 const openReviewModal = (company: StaffCompanyListItem) => {
   selectedCompany.value = company;
@@ -526,7 +533,7 @@ const handleSubmitReview = async () => {
   if (result.isSuccess) {
     reviewModalOpen.value = false;
     toast.success(result.getMessage || "Revisión registrada exitosamente.");
-    await fetchCompanies(currentPage.value);
+    await staffStore.getCompanies();
   } else {
     toast.error(result.getError?.msg || "No se pudo registrar la revisión.");
   }
@@ -589,13 +596,20 @@ const handleRegisterCompany = async () => {
   if (result.isSuccess) {
     createModalOpen.value = false;
     toast.success(result.getMessage || "Empresa registrada exitosamente.");
-    await fetchCompanies(1);
+    paginated.value.page = 1;
+    await staffStore.getCompanies();
   } else {
     toast.error(result.getError?.msg || "No se pudo registrar la empresa.");
   }
 };
 
 onMounted(() => {
-  fetchCompanies(1);
+  paginated.value.search =
+    typeof route.query.search === "string" ? route.query.search : "";
+  paginated.value.statusId = route.query.statusId
+    ? Number(route.query.statusId)
+    : 0;
+  paginated.value.page = route.query.page ? Number(route.query.page) : 1;
+  staffStore.getCompanies();
 });
 </script>

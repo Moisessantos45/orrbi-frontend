@@ -28,6 +28,11 @@ interface StaffCompanyListItem {
   createdAt: string;
 }
 
+interface StaffCompanyPagination extends Pagination {
+  statusId: number;
+  search: string;
+}
+
 interface RegisterStaffPayload {
   email: string;
   password: string;
@@ -106,14 +111,22 @@ const initialRegisterStaffCompanyState: RegisterStaffCompanyPayload = {
   approvalComment: "",
 };
 
+const initialStaffCompanyPagination: StaffCompanyPagination = {
+  ...initialPaginationState,
+  statusId: 0,
+  search: "",
+};
+
 export {
   initialRegisterStaffCompanyState,
   initialRegisterStaffState,
+  initialStaffCompanyPagination,
   initialStaffProfileState,
 };
 export type {
   RegisterStaffCompanyPayload,
   RegisterStaffPayload,
   StaffCompanyListItem,
+  StaffCompanyPagination,
   StaffProfile,
 };

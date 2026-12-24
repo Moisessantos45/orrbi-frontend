@@ -14,6 +14,9 @@ export const useCatalogStore = defineStore("catalog", () => {
   const jobModalities = ref<BaseDropdownOption[]>([]);
   const jobTypes = ref<BaseDropdownOption[]>([]);
   const adminItems = ref<CatalogAdminItem[]>([]);
+  const paginated = reactive<CatalogPagination>(
+    structuredClone(initialCatalogPagination),
+  );
 
   const fetchCatalog = async (
     endpoint: string,
@@ -37,14 +40,19 @@ export const useCatalogStore = defineStore("catalog", () => {
     });
   };
 
-  const getCountries = () =>
+  const getCountries = (search?: string) =>
     fetchCatalog(
       "/catalogs/countries",
       countries,
       "Error al obtener los países.",
+      {
+        page: 1,
+        page_size: 100,
+        ...(search?.trim() ? { search: search.trim() } : {}),
+      },
     );
 
-  const getStates = (countryId?: number) => {
+  const getStates = (countryId?: number, search?: string) => {
     if (!countryId) {
       states.value = [];
       cities.value = [];
@@ -54,11 +62,16 @@ export const useCatalogStore = defineStore("catalog", () => {
       "/catalogs/states",
       states,
       "Error al obtener los estados.",
-      { country_id: countryId },
+      {
+        country_id: countryId,
+        page: 1,
+        page_size: 100,
+        ...(search?.trim() ? { search: search.trim() } : {}),
+      },
     );
   };
 
-  const getCities = (stateId?: number) => {
+  const getCities = (stateId?: number, search?: string) => {
     if (!stateId) {
       cities.value = [];
       return Promise.resolve(Result.ok<BaseDropdownOption[]>([]));
@@ -67,7 +80,12 @@ export const useCatalogStore = defineStore("catalog", () => {
       "/catalogs/cities",
       cities,
       "Error al obtener las ciudades.",
-      { state_id: stateId },
+      {
+        state_id: stateId,
+        page: 1,
+        page_size: 100,
+        ...(search?.trim() ? { search: search.trim() } : {}),
+      },
     );
   };
 
@@ -117,7 +135,7 @@ export const useCatalogStore = defineStore("catalog", () => {
       "/catalogs/skills",
       skills,
       "Error al obtener las habilidades.",
-      params,
+      { page: 1, page_size: 100, ...params },
     );
 
   const getJobModalities = () =>
@@ -134,35 +152,59 @@ export const useCatalogStore = defineStore("catalog", () => {
       "Error al obtener los tipos de empleo.",
     );
 
-  const getAdminCatalog = async (
-    resource: CatalogResource,
-    params?: {
-      includeInactive?: boolean;
-      countryId?: number;
-      stateId?: number;
-      facultyId?: number;
-      category?: string;
-      q?: string;
-    },
-  ) => {
-    const query: Record<string, unknown> = {
-      include_inactive: params?.includeInactive ?? true,
+  const getAdminCatalog = async () => {
+    const resource = paginated.resource;
+    const isPaginated = ["countries", "states", "cities", "skills"].includes(
+      resource,
+    );
+    const params: Record<string, unknown> = {
+      include_inactive: paginated.includeInactive,
     };
-    if (params?.countryId) query.country_id = params.countryId;
-    if (params?.stateId) query.state_id = params.stateId;
-    if (params?.facultyId) query.faculty_id = params.facultyId;
-    if (params?.category?.trim()) query.category = params.category.trim();
-    if (params?.q?.trim()) query.q = params.q.trim();
+
+    if (isPaginated) {
+      params.page = paginated.page;
+      params.page_size = paginated.pageSize;
+    }
+
+    if (resource === "states" && paginated.countryId) {
+      params.country_id = paginated.countryId;
+    }
+    if (resource === "cities" && paginated.stateId) {
+      params.state_id = paginated.stateId;
+    }
+    if (resource === "careers" && paginated.facultyId) {
+      params.faculty_id = paginated.facultyId;
+    }
+    if (resource === "skills" && paginated.category.trim()) {
+      params.category = paginated.category.trim();
+    }
+    if (paginated.search.trim()) {
+      if (resource === "skills") {
+        params.q = paginated.search.trim();
+      } else if (isPaginated) {
+        params.search = paginated.search.trim();
+      }
+    }
 
     return await execAdmin(
-      () => apiPublic.get(`/catalogs/${resource}`, { params: query }),
+      () => apiPublic.get(`/catalogs/${resource}`, { params }),
       {
         mapper(res) {
-          const extractedData = res.data?.data ?? [];
-          return extractedData.map(mapperCatalogAdminItem);
+          const list = Array.isArray(res.data?.data) ? res.data.data : [];
+          const items = list.map(mapperCatalogAdminItem);
+          const meta = res.data?.paginate
+            ? mapperPagination(res.data.paginate)
+            : {
+                total: items.length,
+                totalPages: 1,
+                page: 1,
+                pageSize: paginated.pageSize,
+              };
+          return { items, meta };
         },
-        onSuccess: (data) => {
-          adminItems.value = data;
+        onSuccess: ({ items, meta }) => {
+          adminItems.value = items;
+          Object.assign(paginated, meta);
         },
         onError: (_) => {},
       },
@@ -227,6 +269,7 @@ export const useCatalogStore = defineStore("catalog", () => {
     jobModalities,
     jobTypes,
     adminItems,
+    paginated,
     getCountries,
     getStates,
     getCities,

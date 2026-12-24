@@ -10,34 +10,26 @@
     </div>
 
     <div class="ui-workspace-card space-y-4 p-5">
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-end">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-end">
         <MoleculesInputField
           id="searchStaffJobs"
-          v-model="searchQuery"
+          v-model="staffPaginated.search"
           label="Buscar vacante"
           type="text"
           placeholder="Título o palabra clave..."
-          @keyup.enter="applyFilters"
+          @input="onSearchInput"
         />
 
         <div>
           <AtomsLabelAtom id="filterStaffJobStatus" label="Estatus" />
           <AtomsDynamicDropdown
-            v-model="statusIdFilter"
+            v-model="staffPaginated.statusId"
             :options="statusFilterOptions"
             default-label="Todos los estatus"
             rounded-class="rounded-xl"
-            @change="applyFilters"
+            @change="changePage(1)"
           />
         </div>
-
-        <button
-          type="button"
-          class="ui-btn-primary h-10 px-5 text-xs"
-          @click="applyFilters"
-        >
-          Buscar
-        </button>
       </div>
 
       <div v-if="loading" class="py-10 text-center text-xs text-ink-muted">
@@ -119,9 +111,9 @@
       </div>
 
       <MoleculesPageNavigator
-        :total="staffPagination.total"
-        :page="staffPagination.page"
-        :total-pages="staffPagination.totalPages"
+        :total="staffPaginated.total"
+        :page="staffPaginated.page"
+        :total-pages="staffPaginated.totalPages"
         :change-page="changePage"
       />
     </div>
@@ -225,20 +217,20 @@ definePageMeta({
   roles: ["admin", "manager", "coordinator"],
 });
 
+const route = useRoute();
+const router = useRouter();
 const toast = useToast();
 const jobOfferStore = useJobOfferStore();
 const {
   staffOffers,
-  staffPagination,
+  staffPaginated,
   approvalLogs,
   logsPagination,
   loading,
   subLoading,
 } = storeToRefs(jobOfferStore);
 
-const searchQuery = ref("");
-const statusIdFilter = ref(0);
-const currentPage = ref(1);
+let searchTimer: ReturnType<typeof setTimeout>;
 
 const selectedOffer = ref<JobOfferListItem | null>(null);
 const reviewModalOpen = ref(false);
@@ -277,18 +269,38 @@ const statusBadgeClass = (statusName: string) => {
   return "border-tag-red-border bg-tag-red-bg text-tag-red-fg";
 };
 
-const fetchOffers = async (page = currentPage.value) => {
-  currentPage.value = page;
-  await jobOfferStore.getStaffJobOffers({
-    page,
-    pageSize: 10,
-    statusId: statusIdFilter.value || undefined,
-    search: searchQuery.value,
-  });
+const changePage = (newPage: number) => {
+  if (loading.value) return;
+  if (newPage < 1) return;
+  if (newPage > staffPaginated.value.totalPages && newPage !== 1) return;
+
+  staffPaginated.value.page = newPage;
+  jobOfferStore.getStaffJobOffers();
 };
 
-const applyFilters = () => fetchOffers(1);
-const changePage = (page: number) => fetchOffers(page);
+const onSearchInput = () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    staffPaginated.value.page = 1;
+    jobOfferStore.getStaffJobOffers();
+  }, 500);
+};
+
+watch(
+  () => ({
+    search: staffPaginated.value.search,
+    statusId: staffPaginated.value.statusId,
+    page: staffPaginated.value.page,
+  }),
+  (val) => {
+    const query: Record<string, string | number> = {};
+    if (val.search) query.search = val.search;
+    if (val.statusId) query.statusId = val.statusId;
+    if (val.page > 1) query.page = val.page;
+    router.replace({ query });
+  },
+  { deep: true },
+);
 
 const openReviewModal = (offer: JobOfferListItem) => {
   selectedOffer.value = offer;
@@ -314,7 +326,7 @@ const handleSubmitReview = async () => {
   if (result.isSuccess) {
     reviewModalOpen.value = false;
     toast.success(result.getMessage || "Revisión registrada exitosamente.");
-    await fetchOffers(currentPage.value);
+    await jobOfferStore.getStaffJobOffers();
   } else {
     toast.error(result.getError?.msg || "No se pudo registrar la revisión.");
   }
@@ -332,6 +344,12 @@ const changeLogsPage = async (page: number) => {
 };
 
 onMounted(() => {
-  fetchOffers(1);
+  staffPaginated.value.search =
+    typeof route.query.search === "string" ? route.query.search : "";
+  staffPaginated.value.statusId = route.query.statusId
+    ? Number(route.query.statusId)
+    : 0;
+  staffPaginated.value.page = route.query.page ? Number(route.query.page) : 1;
+  jobOfferStore.getStaffJobOffers();
 });
 </script>

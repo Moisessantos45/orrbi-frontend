@@ -171,7 +171,32 @@ const initialJobOfferFormState: JobOfferFormPayload = {
   expirationDate: "",
 };
 
-export { initialJobOfferDetailState, initialJobOfferFormState };
+interface JobOfferPagination extends Pagination {
+  search: string;
+  statusId: number;
+  companyId: number;
+  audience: string;
+  modalityId: number;
+  typeId: number;
+  minSalary: number;
+}
+
+const initialJobOfferPagination: JobOfferPagination = {
+  ...initialPaginationState,
+  search: "",
+  statusId: 0,
+  companyId: 0,
+  audience: "",
+  modalityId: 0,
+  typeId: 0,
+  minSalary: 0,
+};
+
+export {
+  initialJobOfferDetailState,
+  initialJobOfferFormState,
+  initialJobOfferPagination,
+};
 export type {
   JobOfferApprovalLog,
   JobOfferCompanySummary,
@@ -179,5 +204,6 @@ export type {
   JobOfferFormPayload,
   JobOfferLanguage,
   JobOfferListItem,
+  JobOfferPagination,
   JobOfferSkill,
 };

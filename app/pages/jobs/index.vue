@@ -23,57 +23,49 @@
     </div>
 
     <div class="ui-workspace-card mb-6 p-5">
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6 lg:items-end">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
         <MoleculesInputField
           id="publicJobsSearch"
-          v-model="searchQuery"
+          v-model="publicPaginated.search"
           label="Buscar"
           type="text"
           placeholder="Puesto, tecnología..."
           class-name="lg:col-span-2"
-          @keyup.enter="applyFilters"
+          @input="onSearchInput"
         />
 
         <div>
           <AtomsLabelAtom id="publicAudience" label="Audiencia" />
           <AtomsDynamicDropdown
-            v-model="audienceFilter"
+            v-model="publicPaginated.audience"
             :options="audienceOptions"
             default-label="Todas"
             rounded-class="rounded-xl"
-            @change="applyFilters"
+            @change="changePage(1)"
           />
         </div>
 
         <div>
           <AtomsLabelAtom id="publicModality" label="Modalidad" />
           <AtomsDynamicDropdown
-            v-model="modalityFilter"
+            v-model="publicPaginated.modalityId"
             :options="modalityOptions"
             default-label="Todas"
             rounded-class="rounded-xl"
-            @change="applyFilters"
+            @change="changePage(1)"
           />
         </div>
 
         <div>
           <AtomsLabelAtom id="publicJobType" label="Tipo" />
           <AtomsDynamicDropdown
-            v-model="typeFilter"
+            v-model="publicPaginated.typeId"
             :options="jobTypeOptions"
             default-label="Todos"
             rounded-class="rounded-xl"
-            @change="applyFilters"
+            @change="changePage(1)"
           />
         </div>
-
-        <button
-          type="button"
-          class="ui-btn-primary h-10 px-5 text-xs"
-          @click="applyFilters"
-        >
-          Filtrar
-        </button>
       </div>
     </div>
 
@@ -153,9 +145,9 @@
     </div>
 
     <MoleculesPageNavigator
-      :total="publicPagination.total"
-      :page="publicPagination.page"
-      :total-pages="publicPagination.totalPages"
+      :total="publicPaginated.total"
+      :page="publicPaginated.page"
+      :total-pages="publicPaginated.totalPages"
       :change-page="changePage"
     />
   </div>
@@ -167,20 +159,16 @@ definePageMeta({
 });
 
 const route = useRoute();
+const router = useRouter();
 const authStore = useAuthStore();
 const jobOfferStore = useJobOfferStore();
 const catalogStore = useCatalogStore();
 
 const { authenticated } = storeToRefs(authStore);
-const { publicOffers, publicPagination, loading } = storeToRefs(jobOfferStore);
+const { publicOffers, publicPaginated, loading } = storeToRefs(jobOfferStore);
 const { jobModalities, jobTypes } = storeToRefs(catalogStore);
 
-const searchQuery = ref(
-  typeof route.query.search === "string" ? route.query.search : "",
-);
-const audienceFilter = ref("");
-const modalityFilter = ref(0);
-const typeFilter = ref(0);
+let searchTimer: ReturnType<typeof setTimeout>;
 
 const audienceOptions: DropdownOption[] = [
   { id: "", label: "Todas" },
@@ -208,33 +196,69 @@ const formatSalary = (offer: JobOfferListItem) => {
   return "A convenir";
 };
 
-const fetchOffers = async (page = 1) => {
-  await jobOfferStore.getPublicJobOffers({
-    page,
-    pageSize: 12,
-    audience: audienceFilter.value || undefined,
-    modalityId: modalityFilter.value || undefined,
-    typeId: typeFilter.value || undefined,
-    search: searchQuery.value,
-  });
+const changePage = (newPage: number) => {
+  if (loading.value) return;
+  if (newPage < 1) return;
+  if (newPage > publicPaginated.value.totalPages && newPage !== 1) return;
+
+  publicPaginated.value.page = newPage;
+  jobOfferStore.getPublicJobOffers();
 };
 
-const applyFilters = () => fetchOffers(1);
-const changePage = (page: number) => fetchOffers(page);
+const onSearchInput = () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    publicPaginated.value.page = 1;
+    jobOfferStore.getPublicJobOffers();
+  }, 500);
+};
+
+watch(
+  () => ({
+    search: publicPaginated.value.search,
+    audience: publicPaginated.value.audience,
+    modalityId: publicPaginated.value.modalityId,
+    typeId: publicPaginated.value.typeId,
+    page: publicPaginated.value.page,
+  }),
+  (val) => {
+    const query: Record<string, string | number> = {};
+    if (val.search) query.search = val.search;
+    if (val.audience) query.audience = val.audience;
+    if (val.modalityId) query.modalityId = val.modalityId;
+    if (val.typeId) query.typeId = val.typeId;
+    if (val.page > 1) query.page = val.page;
+    router.replace({ query });
+  },
+  { deep: true },
+);
 
 const resetFilters = () => {
-  searchQuery.value = "";
-  audienceFilter.value = "";
-  modalityFilter.value = 0;
-  typeFilter.value = 0;
-  fetchOffers(1);
+  publicPaginated.value.search = "";
+  publicPaginated.value.audience = "";
+  publicPaginated.value.modalityId = 0;
+  publicPaginated.value.typeId = 0;
+  changePage(1);
 };
 
 onMounted(async () => {
+  publicPaginated.value.search =
+    typeof route.query.search === "string" ? route.query.search : "";
+  publicPaginated.value.audience =
+    typeof route.query.audience === "string" ? route.query.audience : "";
+  publicPaginated.value.modalityId = route.query.modalityId
+    ? Number(route.query.modalityId)
+    : 0;
+  publicPaginated.value.typeId = route.query.typeId
+    ? Number(route.query.typeId)
+    : 0;
+  publicPaginated.value.page = route.query.page ? Number(route.query.page) : 1;
+  publicPaginated.value.pageSize = 12;
+
   await Promise.allSettled([
     catalogStore.getJobModalities(),
     catalogStore.getJobTypes(),
-    fetchOffers(1),
+    jobOfferStore.getPublicJobOffers(),
   ]);
 });
 </script>

@@ -5,11 +5,11 @@ export const useStaffStore = defineStore("staff", () => {
   const profile = ref<StaffProfile>(structuredClone(initialStaffProfileState));
   const users = ref<StaffProfile[]>([]);
   const companies = ref<StaffCompanyListItem[]>([]);
-  const companiesPagination = ref<Pagination>(
-    structuredClone(initialPaginationState),
+  const paginated = reactive<StaffCompanyPagination>(
+    structuredClone(initialStaffCompanyPagination),
   );
   const companyApprovalLogs = ref<CompanyApprovalLog[]>([]);
-  const approvalLogsPagination = ref<Pagination>(
+  const approvalLogsPagination = reactive<Pagination>(
     structuredClone(initialPaginationState),
   );
 
@@ -17,9 +17,12 @@ export const useStaffStore = defineStore("staff", () => {
     profile.value = structuredClone(initialStaffProfileState);
     users.value = [];
     companies.value = [];
-    companiesPagination.value = structuredClone(initialPaginationState);
+    Object.assign(paginated, structuredClone(initialStaffCompanyPagination));
     companyApprovalLogs.value = [];
-    approvalLogsPagination.value = structuredClone(initialPaginationState);
+    Object.assign(
+      approvalLogsPagination,
+      structuredClone(initialPaginationState),
+    );
   };
 
   const getProfile = async () => {
@@ -129,33 +132,28 @@ export const useStaffStore = defineStore("staff", () => {
     return result;
   };
 
-  const getCompanies = async (params?: {
-    page?: number;
-    pageSize?: number;
-    statusId?: number;
-    search?: string;
-  }) => {
-    const query: Record<string, unknown> = {
-      page: params?.page ?? 1,
-      page_size: params?.pageSize ?? 10,
+  const getCompanies = async () => {
+    const params: Record<string, unknown> = {
+      page: paginated.page,
+      page_size: paginated.pageSize,
     };
-    if (params?.statusId) query.status_id = params.statusId;
-    if (params?.search?.trim()) query.search = params.search.trim();
+    if (paginated.statusId) params.status_id = paginated.statusId;
+    if (paginated.search.trim()) params.search = paginated.search.trim();
 
-    return await exec(() => apiAuth.get("/staff/companies", { params: query }), {
+    return await exec(() => apiAuth.get("/staff/companies", { params }), {
       mapper(res) {
         const list = Array.isArray(res.data?.data) ? res.data.data : [];
-        const paginate = res.data?.paginate
+        const meta = res.data?.paginate
           ? mapperPagination(res.data.paginate)
           : structuredClone(initialPaginationState);
         return {
           items: list.map(mapperStaffCompanyListItem),
-          paginate,
+          meta,
         };
       },
-      onSuccess: ({ items, paginate }) => {
+      onSuccess: ({ items, meta }) => {
         companies.value = items;
-        companiesPagination.value = paginate;
+        Object.assign(paginated, meta);
       },
       onError: (_) => {},
     });
@@ -215,7 +213,7 @@ export const useStaffStore = defineStore("staff", () => {
         },
         onSuccess: ({ items, paginate }) => {
           companyApprovalLogs.value = items;
-          approvalLogsPagination.value = paginate;
+          Object.assign(approvalLogsPagination, paginate);
         },
         onError: (_) => {},
       },
@@ -226,7 +224,7 @@ export const useStaffStore = defineStore("staff", () => {
     profile,
     users,
     companies,
-    companiesPagination,
+    paginated,
     companyApprovalLogs,
     approvalLogsPagination,
     loading,

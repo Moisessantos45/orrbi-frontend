@@ -21,22 +21,12 @@
     </div>
 
     <div class="ui-workspace-card p-5 space-y-4">
-      <div class="max-w-sm">
-        <MoleculesInputField
-          id="searchStaff"
-          v-model="searchText"
-          label="Buscar personal"
-          type="text"
-          placeholder="Nombre, correo o rol..."
-        />
-      </div>
-
       <div v-if="loading" class="py-10 text-center text-xs text-ink-muted">
         Cargando personal...
       </div>
 
       <div
-        v-else-if="filteredUsers.length === 0"
+        v-else-if="users.length === 0"
         class="rounded-2xl border border-border bg-canvas py-10 text-center text-xs text-ink-muted"
       >
         No hay usuarios de staff registrados.
@@ -55,7 +45,7 @@
           </thead>
           <tbody class="divide-y divide-border">
             <tr
-              v-for="member in filteredUsers"
+              v-for="member in users"
               :key="member.authId"
               class="transition-colors hover:bg-canvas/70"
             >
@@ -211,7 +201,6 @@ const { internalRoles } = storeToRefs(authStore);
 const { users, loading, subLoading } = storeToRefs(staffStore);
 const { positions, campuses } = storeToRefs(catalogStore);
 
-const searchText = ref("");
 const modalOpen = ref(false);
 const form = reactive<RegisterStaffPayload>(
   structuredClone(initialRegisterStaffState),
@@ -240,17 +229,6 @@ const positionOptions = computed(() =>
 const campusOptions = computed(() =>
   transformToDropdownOptions(campuses.value, "Alcance global"),
 );
-
-const filteredUsers = computed(() => {
-  const q = searchText.value.trim().toLowerCase();
-  if (!q) return users.value;
-  return users.value.filter(
-    (u) =>
-      u.email.toLowerCase().includes(q) ||
-      `${u.firstName} ${u.lastName}`.toLowerCase().includes(q) ||
-      u.role.name.toLowerCase().includes(q),
-  );
-});
 
 const statusClass = (statusName: string) => {
   const s = statusName.toLowerCase();
