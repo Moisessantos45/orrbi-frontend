@@ -159,6 +159,19 @@
           </span>
         </div>
       </div>
+
+      <div
+        v-if="currentOffer.latitude !== null && currentOffer.longitude !== null"
+        class="space-y-2.5"
+      >
+        <h2 class="text-sm font-bold text-ink">Ubicación</h2>
+        <MoleculesLocationMapPicker
+          :latitude="currentOffer.latitude"
+          :longitude="currentOffer.longitude"
+          :readonly="true"
+          height="260px"
+        />
+      </div>
     </article>
 
     <PostulationApplyModal

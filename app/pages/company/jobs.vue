@@ -129,7 +129,7 @@
                 v-if="offer.statusName.toLowerCase() === 'rechazada'"
                 type="button"
                 class="ui-btn-primary h-8 px-3 text-xs"
-                @click="handleResubmit(offer)"
+                @click="openActionCommentModal(offer, 'resubmit')"
               >
                 Reenviar
               </button>
@@ -137,7 +137,7 @@
                 v-if="offer.statusName.toLowerCase() !== 'cerrada'"
                 type="button"
                 class="ui-btn-secondary h-8 border-tag-red-border px-3 text-xs text-tag-red-fg hover:bg-tag-red-bg"
-                @click="handleCloseOffer(offer)"
+                @click="openActionCommentModal(offer, 'close')"
               >
                 Cerrar
               </button>
@@ -272,10 +272,24 @@
           />
 
           <template v-if="requiresCoordinates">
+            <div class="sm:col-span-2">
+              <AtomsLabelAtom
+                id="offerLocationMap"
+                label="Ubicación en el mapa (obligatoria para presencial/híbrido)"
+              />
+              <MoleculesLocationMapPicker
+                :latitude="parsedLatitude"
+                :longitude="parsedLongitude"
+                height="240px"
+                @update:latitude="handleMapLatUpdate"
+                @update:longitude="handleMapLngUpdate"
+              />
+            </div>
+
             <MoleculesInputField
               id="offerLat"
               v-model="latitudeInput"
-              label="Latitud (obligatoria presencial/híbrido)"
+              label="Latitud"
               required
               type="number"
               step="any"
@@ -285,7 +299,7 @@
             <MoleculesInputField
               id="offerLng"
               v-model="longitudeInput"
-              label="Longitud (obligatoria presencial/híbrido)"
+              label="Longitud"
               required
               type="number"
               step="any"
@@ -550,6 +564,40 @@
         />
       </div>
     </MoleculesBaseModal>
+
+    <MoleculesBaseModal
+      :hidden="actionModalOpen"
+      :title="
+        actionType === 'resubmit'
+          ? 'Reenviar vacante a revisión'
+          : 'Cerrar vacante'
+      "
+      :confirm-label="actionType === 'resubmit' ? 'Reenviar' : 'Cerrar vacante'"
+      width="460px"
+      :disabled="subLoading"
+      @cancel="actionModalOpen = false"
+      @confirm="handleConfirmOfferAction"
+    >
+      <div class="space-y-3">
+        <p class="text-xs text-ink-secondary">
+          {{
+            actionType === "resubmit"
+              ? "La vacante volverá a estatus pendiente para revisión del staff."
+              : "La vacante pasará a estatus cerrada y dejará de recibir postulaciones."
+          }}
+        </p>
+        <div>
+          <AtomsLabelAtom id="offerActionComment" label="Comentario (opcional)" />
+          <textarea
+            id="offerActionComment"
+            v-model="actionComment"
+            rows="3"
+            placeholder="Agrega una nota opcional..."
+            class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm text-ink placeholder:text-ink-muted focus:border-brand-accent focus:outline-none"
+          />
+        </div>
+      </div>
+    </MoleculesBaseModal>
   </div>
 </template>
 
@@ -605,6 +653,29 @@ const reqSkillMandatory = ref(true);
 const reqLanguageId = ref(0);
 const reqLanguageLevel = ref("B1");
 const logsModalOpen = ref(false);
+const actionModalOpen = ref(false);
+const actionType = ref<"resubmit" | "close">("resubmit");
+const actionComment = ref("");
+
+const parsedLatitude = computed(() =>
+  latitudeInput.value !== "" && !Number.isNaN(Number(latitudeInput.value))
+    ? Number(latitudeInput.value)
+    : null,
+);
+
+const parsedLongitude = computed(() =>
+  longitudeInput.value !== "" && !Number.isNaN(Number(longitudeInput.value))
+    ? Number(longitudeInput.value)
+    : null,
+);
+
+const handleMapLatUpdate = (val: number | null) => {
+  latitudeInput.value = val ?? "";
+};
+
+const handleMapLngUpdate = (val: number | null) => {
+  longitudeInput.value = val ?? "";
+};
 
 const isCompanyApproved = computed(
   () => companyProfile.value.status.name.toLowerCase() === "aprobada",
@@ -804,23 +875,41 @@ const handleSaveOffer = async () => {
   }
 };
 
-const handleResubmit = async (offer: JobOfferListItem) => {
-  const result = await jobOfferStore.resubmitJobOffer(offer.id);
-  if (result.isSuccess) {
-    toast.success(result.getMessage || "Vacante reenviada a revisión.");
-    await jobOfferStore.getMyJobOffers();
-  } else {
-    toast.error(result.getError?.msg || "No se pudo reenviar la vacante.");
-  }
+const openActionCommentModal = (
+  offer: JobOfferListItem,
+  type: "resubmit" | "close",
+) => {
+  selectedOffer.value = offer;
+  actionType.value = type;
+  actionComment.value = "";
+  actionModalOpen.value = true;
 };
 
-const handleCloseOffer = async (offer: JobOfferListItem) => {
-  const result = await jobOfferStore.closeJobOffer(offer.id);
+const handleConfirmOfferAction = async () => {
+  if (!selectedOffer.value) return;
+
+  const result =
+    actionType.value === "resubmit"
+      ? await jobOfferStore.resubmitJobOffer(
+          selectedOffer.value.id,
+          actionComment.value,
+        )
+      : await jobOfferStore.closeJobOffer(
+          selectedOffer.value.id,
+          actionComment.value,
+        );
+
   if (result.isSuccess) {
-    toast.success(result.getMessage || "Vacante cerrada.");
+    actionModalOpen.value = false;
+    toast.success(
+      result.getMessage ||
+        (actionType.value === "resubmit"
+          ? "Vacante reenviada a revisión."
+          : "Vacante cerrada."),
+    );
     await jobOfferStore.getMyJobOffers();
   } else {
-    toast.error(result.getError?.msg || "No se pudo cerrar la vacante.");
+    toast.error(result.getError?.msg || "No se pudo completar la acción.");
   }
 };
 

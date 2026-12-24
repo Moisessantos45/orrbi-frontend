@@ -179,6 +179,9 @@ interface JobOfferPagination extends Pagination {
   modalityId: number;
   typeId: number;
   minSalary: number;
+  lat: number | null;
+  lng: number | null;
+  radiusKm: number;
 }
 
 const initialJobOfferPagination: JobOfferPagination = {
@@ -190,6 +193,9 @@ const initialJobOfferPagination: JobOfferPagination = {
   modalityId: 0,
   typeId: 0,
   minSalary: 0,
+  lat: null,
+  lng: null,
+  radiusKm: 25,
 };
 
 export {

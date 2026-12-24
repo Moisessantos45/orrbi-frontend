@@ -449,24 +449,32 @@
           Aún no has agregado habilidades.
         </div>
 
-        <div v-else class="flex flex-wrap gap-2">
-          <span
+        <div v-else class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div
             v-for="item in skills"
             :key="item.id"
-            class="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1.5 text-xs font-medium text-ink"
+            class="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3.5 py-2 text-xs"
           >
-            <span>{{ item.skillName }}</span>
-            <span class="text-[11px] text-brand-primary">
-              {{ skillLevelLabel(item.level) }}
-            </span>
-            <button
-              type="button"
-              class="text-ink-muted hover:text-tag-red-fg"
-              @click="handleDeleteSkill(item.id)"
-            >
-              <X class="size-3.5" :stroke-width="2" />
-            </button>
-          </span>
+            <span class="truncate font-semibold text-ink">{{ item.skillName }}</span>
+            <div class="flex shrink-0 items-center gap-2">
+              <div class="w-32">
+                <AtomsDynamicDropdown
+                  :model-value="item.level"
+                  :options="skillLevelOptions"
+                  :disabled="subLoading"
+                  rounded-class="rounded-xl"
+                  @change="(val) => handleUpdateSkill(item.id, Number(val))"
+                />
+              </div>
+              <button
+                type="button"
+                class="text-ink-muted hover:text-tag-red-fg"
+                @click="handleDeleteSkill(item.id)"
+              >
+                <X class="size-4" :stroke-width="2" />
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -512,24 +520,32 @@
           Aún no has agregado idiomas.
         </div>
 
-        <div v-else class="flex flex-wrap gap-2">
-          <span
+        <div v-else class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div
             v-for="item in languages"
             :key="item.id"
-            class="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1.5 text-xs font-medium text-ink"
+            class="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3.5 py-2 text-xs"
           >
-            <span>{{ item.languageName }}</span>
-            <span class="text-[11px] font-semibold text-brand-primary">
-              {{ item.level }}
-            </span>
-            <button
-              type="button"
-              class="text-ink-muted hover:text-tag-red-fg"
-              @click="handleDeleteLanguage(item.id)"
-            >
-              <X class="size-3.5" :stroke-width="2" />
-            </button>
-          </span>
+            <span class="truncate font-semibold text-ink">{{ item.languageName }}</span>
+            <div class="flex shrink-0 items-center gap-2">
+              <div class="w-28">
+                <AtomsDynamicDropdown
+                  :model-value="item.level"
+                  :options="languageLevelOptions"
+                  :disabled="subLoading"
+                  rounded-class="rounded-xl"
+                  @change="(val) => handleUpdateLanguage(item.id, String(val))"
+                />
+              </div>
+              <button
+                type="button"
+                class="text-ink-muted hover:text-tag-red-fg"
+                @click="handleDeleteLanguage(item.id)"
+              >
+                <X class="size-4" :stroke-width="2" />
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -589,13 +605,25 @@
             />
           </div>
 
-          <div class="flex justify-end">
+          <div class="flex justify-end gap-2">
+            <button
+              v-if="editingTrajectoryId"
+              type="button"
+              class="ui-btn-secondary h-9 px-4 text-xs"
+              @click="cancelEditTrajectory"
+            >
+              Cancelar edición
+            </button>
             <button
               type="submit"
               class="ui-btn-primary h-9 px-5 text-xs disabled:opacity-60"
               :disabled="subLoading"
             >
-              Agregar trayectoria
+              {{
+                editingTrajectoryId
+                  ? "Guardar trayectoria"
+                  : "Agregar trayectoria"
+              }}
             </button>
           </div>
         </form>
@@ -620,13 +648,24 @@
               </p>
               <p class="mt-1 text-ink-secondary">{{ item.description }}</p>
             </div>
-            <button
-              type="button"
-              class="text-ink-muted hover:text-tag-red-fg"
-              @click="handleDeleteTrajectory(item.id)"
-            >
-              <Trash2 class="size-4" :stroke-width="1.8" />
-            </button>
+            <div class="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                class="text-ink-muted hover:text-brand-primary"
+                title="Editar trayectoria"
+                @click="startEditTrajectory(item)"
+              >
+                <Pencil class="size-4" :stroke-width="1.8" />
+              </button>
+              <button
+                type="button"
+                class="text-ink-muted hover:text-tag-red-fg"
+                title="Eliminar trayectoria"
+                @click="handleDeleteTrajectory(item.id)"
+              >
+                <Trash2 class="size-4" :stroke-width="1.8" />
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -639,6 +678,7 @@ import {
   Camera,
   FileText,
   GraduationCap,
+  Pencil,
   Trash2,
   User as UserIcon,
   X,
@@ -687,6 +727,7 @@ const newSkillId = ref(0);
 const newSkillLevel = ref(2);
 const newLanguageId = ref(0);
 const newLanguageLevel = ref("B1");
+const editingTrajectoryId = ref<number | null>(null);
 
 const sexOptions: DropdownOption[] = [
   { id: "", label: "Selecciona una opción" },
@@ -965,6 +1006,15 @@ const handleAddSkill = async () => {
   }
 };
 
+const handleUpdateSkill = async (id: number, level: number) => {
+  const result = await candidateStore.updateSkill(id, level);
+  if (result.isSuccess) {
+    toast.success("Nivel de habilidad actualizado.");
+  } else {
+    toast.error(result.getError?.msg || "No se pudo actualizar la habilidad.");
+  }
+};
+
 const handleDeleteSkill = async (id: number) => {
   const result = await candidateStore.deleteSkill(id);
   if (result.isSuccess) {
@@ -992,6 +1042,15 @@ const handleAddLanguage = async () => {
   }
 };
 
+const handleUpdateLanguage = async (id: number, level: string) => {
+  const result = await candidateStore.updateLanguage(id, level);
+  if (result.isSuccess) {
+    toast.success("Nivel de idioma actualizado.");
+  } else {
+    toast.error(result.getError?.msg || "No se pudo actualizar el idioma.");
+  }
+};
+
 const handleDeleteLanguage = async (id: number) => {
   const result = await candidateStore.deleteLanguage(id);
   if (result.isSuccess) {
@@ -1001,16 +1060,39 @@ const handleDeleteLanguage = async (id: number) => {
   }
 };
 
+const startEditTrajectory = (item: CandidateTrajectory) => {
+  editingTrajectoryId.value = item.id;
+  Object.assign(trajectoryForm, JSON.parse(JSON.stringify(toRaw(item))));
+};
+
+const cancelEditTrajectory = () => {
+  editingTrajectoryId.value = null;
+  Object.assign(
+    trajectoryForm,
+    structuredClone(initialCandidateTrajectoryState),
+  );
+};
+
 const handleAddTrajectory = async () => {
-  const result = await candidateStore.addTrajectory(trajectoryForm);
+  const result = editingTrajectoryId.value
+    ? await candidateStore.updateTrajectory(
+        editingTrajectoryId.value,
+        trajectoryForm,
+      )
+    : await candidateStore.addTrajectory(trajectoryForm);
+
   if (result.isSuccess) {
+    const wasEditing = editingTrajectoryId.value !== null;
+    editingTrajectoryId.value = null;
     Object.assign(
       trajectoryForm,
       structuredClone(initialCandidateTrajectoryState),
     );
-    toast.success("Trayectoria agregada.");
+    toast.success(
+      wasEditing ? "Trayectoria actualizada." : "Trayectoria agregada.",
+    );
   } else {
-    toast.error(result.getError?.msg || "No se pudo agregar la trayectoria.");
+    toast.error(result.getError?.msg || "No se pudo guardar la trayectoria.");
   }
 };
 

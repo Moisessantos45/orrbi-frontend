@@ -93,6 +93,20 @@ export const useStaffStore = defineStore("staff", () => {
     });
   };
 
+  const getUserById = async (authId: number) => {
+    return await execSub(() => apiAuth.get(`/staff/users/${authId}`), {
+      mapper(res) {
+        const extractedData = res.data?.data ?? null;
+        if (!extractedData) {
+          throw new Error("No se encontró el usuario de staff.");
+        }
+        return mapperStaffProfile(extractedData);
+      },
+      onSuccess: () => {},
+      onError: (_) => {},
+    });
+  };
+
   const registerStaff = async (payload: RegisterStaffPayload) => {
     const result = await execSub(
       () => apiAuth.post("/staff/users", registerStaffToJson(payload)),
@@ -234,6 +248,7 @@ export const useStaffStore = defineStore("staff", () => {
     updateProfile,
     uploadAvatar,
     getUsers,
+    getUserById,
     registerStaff,
     updateUserStatus,
     getCompanies,

@@ -302,6 +302,30 @@ export const useCandidateStore = defineStore("candidate", () => {
     return result;
   };
 
+  const updateTrajectory = async (
+    id: number,
+    trajectory: Partial<CandidateTrajectory>,
+  ) => {
+    const result = await execSub(
+      () =>
+        apiAuth.patch(
+          `/candidate/trajectories/${id}`,
+          candidateTrajectoryToJson(trajectory),
+        ),
+      {
+        mapper: (res) => res.data?.message ?? "Trayectoria actualizada.",
+        onSuccess: () => {},
+        onError: (_) => {},
+      },
+    );
+
+    if (result.isSuccess) {
+      await getTrajectories();
+    }
+
+    return result;
+  };
+
   const deleteTrajectory = async (id: number) => {
     const result = await execSub(
       () => apiAuth.delete(`/candidate/trajectories/${id}`),
@@ -342,6 +366,7 @@ export const useCandidateStore = defineStore("candidate", () => {
     deleteLanguage,
     getTrajectories,
     addTrajectory,
+    updateTrajectory,
     deleteTrajectory,
   };
 });

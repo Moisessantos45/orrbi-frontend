@@ -22,8 +22,8 @@
       </NuxtLink>
     </div>
 
-    <div class="ui-workspace-card mb-6 p-5">
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+    <div class="ui-workspace-card mb-6 space-y-3 p-5">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6 lg:items-end">
         <MoleculesInputField
           id="publicJobsSearch"
           v-model="publicPaginated.search"
@@ -66,6 +66,59 @@
             @change="changePage(1)"
           />
         </div>
+
+        <MoleculesInputField
+          id="publicMinSalary"
+          v-model="minSalaryInput"
+          label="Salario mínimo"
+          type="number"
+          min="0"
+          placeholder="15000"
+          @input="onMinSalaryInput"
+        />
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            v-if="!hasGeoFilter"
+            type="button"
+            class="ui-btn-secondary h-9 px-3.5 text-xs"
+            :disabled="locating"
+            @click="enableNearbyFilter"
+          >
+            <MapPin class="size-3.5 text-brand-accent" :stroke-width="2" />
+            <span>{{ locating ? "Ubicando..." : "Cerca de mí" }}</span>
+          </button>
+
+          <template v-else>
+            <div class="w-32">
+              <AtomsDynamicDropdown
+                v-model="publicPaginated.radiusKm"
+                :options="radiusOptions"
+                default-label="Radio"
+                rounded-class="rounded-xl"
+                @change="changePage(1)"
+              />
+            </div>
+            <button
+              type="button"
+              class="ui-btn-secondary h-9 px-3 text-xs"
+              @click="clearGeoFilter"
+            >
+              <X class="size-3.5" :stroke-width="2" />
+              Quitar ubicación
+            </button>
+          </template>
+        </div>
+
+        <button
+          type="button"
+          class="text-xs font-semibold text-ink-muted hover:text-brand-primary"
+          @click="resetFilters"
+        >
+          Limpiar filtros
+        </button>
       </div>
     </div>
 
@@ -154,12 +207,16 @@
 </template>
 
 <script setup lang="ts">
+import { MapPin, X } from "lucide-vue-next";
+import { useToast } from "vue-toastification";
+
 definePageMeta({
   layout: "default",
 });
 
 const route = useRoute();
 const router = useRouter();
+const toast = useToast();
 const authStore = useAuthStore();
 const jobOfferStore = useJobOfferStore();
 const catalogStore = useCatalogStore();
@@ -168,7 +225,20 @@ const { authenticated } = storeToRefs(authStore);
 const { publicOffers, publicPaginated, loading } = storeToRefs(jobOfferStore);
 const { jobModalities, jobTypes } = storeToRefs(catalogStore);
 
+const minSalaryInput = ref<string | number>("");
+const locating = ref(false);
 let searchTimer: ReturnType<typeof setTimeout>;
+
+const radiusOptions: DropdownOption[] = [
+  { id: 10, label: "10 km" },
+  { id: 25, label: "25 km" },
+  { id: 50, label: "50 km" },
+  { id: 100, label: "100 km" },
+];
+
+const hasGeoFilter = computed(
+  () => publicPaginated.value.lat !== null && publicPaginated.value.lng !== null,
+);
 
 const audienceOptions: DropdownOption[] = [
   { id: "", label: "Todas" },
@@ -213,12 +283,56 @@ const onSearchInput = () => {
   }, 500);
 };
 
+const onMinSalaryInput = () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    publicPaginated.value.minSalary = minSalaryInput.value
+      ? Number(minSalaryInput.value)
+      : 0;
+    publicPaginated.value.page = 1;
+    jobOfferStore.getPublicJobOffers();
+  }, 500);
+};
+
+const enableNearbyFilter = () => {
+  if (!navigator.geolocation) {
+    toast.error("Tu navegador no soporta geolocalización.");
+    return;
+  }
+
+  locating.value = true;
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      locating.value = false;
+      publicPaginated.value.lat = Number(pos.coords.latitude.toFixed(5));
+      publicPaginated.value.lng = Number(pos.coords.longitude.toFixed(5));
+      publicPaginated.value.page = 1;
+      jobOfferStore.getPublicJobOffers();
+    },
+    () => {
+      locating.value = false;
+      toast.error("No se pudo obtener tu ubicación.");
+    },
+  );
+};
+
+const clearGeoFilter = () => {
+  publicPaginated.value.lat = null;
+  publicPaginated.value.lng = null;
+  publicPaginated.value.page = 1;
+  jobOfferStore.getPublicJobOffers();
+};
+
 watch(
   () => ({
     search: publicPaginated.value.search,
     audience: publicPaginated.value.audience,
     modalityId: publicPaginated.value.modalityId,
     typeId: publicPaginated.value.typeId,
+    minSalary: publicPaginated.value.minSalary,
+    lat: publicPaginated.value.lat,
+    lng: publicPaginated.value.lng,
+    radiusKm: publicPaginated.value.radiusKm,
     page: publicPaginated.value.page,
   }),
   (val) => {
@@ -227,6 +341,12 @@ watch(
     if (val.audience) query.audience = val.audience;
     if (val.modalityId) query.modalityId = val.modalityId;
     if (val.typeId) query.typeId = val.typeId;
+    if (val.minSalary) query.minSalary = val.minSalary;
+    if (val.lat !== null && val.lng !== null) {
+      query.lat = val.lat;
+      query.lng = val.lng;
+      query.radiusKm = val.radiusKm;
+    }
     if (val.page > 1) query.page = val.page;
     router.replace({ query });
   },
@@ -238,6 +358,11 @@ const resetFilters = () => {
   publicPaginated.value.audience = "";
   publicPaginated.value.modalityId = 0;
   publicPaginated.value.typeId = 0;
+  publicPaginated.value.minSalary = 0;
+  publicPaginated.value.lat = null;
+  publicPaginated.value.lng = null;
+  publicPaginated.value.radiusKm = 25;
+  minSalaryInput.value = "";
   changePage(1);
 };
 
@@ -252,6 +377,15 @@ onMounted(async () => {
   publicPaginated.value.typeId = route.query.typeId
     ? Number(route.query.typeId)
     : 0;
+  publicPaginated.value.minSalary = route.query.minSalary
+    ? Number(route.query.minSalary)
+    : 0;
+  minSalaryInput.value = publicPaginated.value.minSalary || "";
+  publicPaginated.value.lat = route.query.lat ? Number(route.query.lat) : null;
+  publicPaginated.value.lng = route.query.lng ? Number(route.query.lng) : null;
+  publicPaginated.value.radiusKm = route.query.radiusKm
+    ? Number(route.query.radiusKm)
+    : 25;
   publicPaginated.value.page = route.query.page ? Number(route.query.page) : 1;
   publicPaginated.value.pageSize = 12;
 

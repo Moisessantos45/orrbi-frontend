@@ -35,6 +35,11 @@ export const useJobOfferStore = defineStore("jobOffer", () => {
     if (publicPaginated.typeId) params.type_id = publicPaginated.typeId;
     if (publicPaginated.minSalary) params.min_salary = publicPaginated.minSalary;
     if (publicPaginated.search.trim()) params.search = publicPaginated.search.trim();
+    if (publicPaginated.lat !== null && publicPaginated.lng !== null) {
+      params.lat = publicPaginated.lat;
+      params.lng = publicPaginated.lng;
+      params.radius_km = publicPaginated.radiusKm || 25;
+    }
 
     return await exec(() => apiPublic.get("/job-offers", { params }), {
       mapper(res) {
