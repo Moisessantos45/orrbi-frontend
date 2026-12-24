@@ -1,5 +1,5 @@
 <template>
-  <div class="flex min-h-screen bg-canvas text-ink">
+  <div class="flex h-screen overflow-hidden bg-canvas text-ink">
     <aside
       class="fixed inset-y-0 left-0 z-40 hidden w-sidebar flex-col border-r border-border bg-surface lg:flex"
     >
@@ -161,9 +161,9 @@
       </aside>
     </Teleport>
 
-    <div class="flex min-h-screen flex-1 flex-col lg:pl-sidebar">
+    <div class="flex h-screen flex-1 flex-col overflow-hidden lg:pl-sidebar">
       <header
-        class="sticky top-0 z-30 flex h-topbar shrink-0 items-center justify-between border-b border-border bg-surface/90 px-4 backdrop-blur-md sm:px-6 lg:px-8"
+        class="z-30 flex h-topbar shrink-0 items-center justify-between border-b border-border bg-surface/90 px-4 backdrop-blur-md sm:px-6 lg:px-8"
       >
         <div class="flex items-center gap-3">
           <button
@@ -207,7 +207,7 @@
         </div>
       </header>
 
-      <main class="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <main class="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6 lg:px-8">
         <div class="mx-auto w-full max-w-6xl">
           <slot />
         </div>

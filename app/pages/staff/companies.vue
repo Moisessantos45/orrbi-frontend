@@ -55,68 +55,120 @@
         No se encontraron empresas con los filtros seleccionados.
       </div>
 
-      <div v-else class="overflow-x-auto">
-        <table class="w-full text-left text-xs">
-          <thead>
-            <tr class="border-b border-border text-[11px] uppercase tracking-wider text-ink-muted">
-              <th class="px-3 py-3 font-semibold">Empresa</th>
-              <th class="px-3 py-3 font-semibold">RFC / Sector</th>
-              <th class="px-3 py-3 font-semibold">Estatus</th>
-              <th class="px-3 py-3 font-semibold">Registro</th>
-              <th class="px-3 py-3 text-right font-semibold">Acciones</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-border">
-            <tr
-              v-for="company in companies"
-              :key="company.id"
-              class="transition-colors hover:bg-canvas/70"
-            >
-              <td class="px-3 py-3">
-                <p class="font-semibold text-ink">
+      <div v-else class="space-y-3">
+        <div class="hidden max-h-[calc(100vh-21rem)] overflow-y-auto md:block">
+          <table class="w-full text-left text-xs">
+            <thead class="sticky top-0 z-10 bg-surface">
+              <tr class="border-b border-border text-[11px] uppercase tracking-wider text-ink-muted">
+                <th class="px-3 py-3 font-semibold">Empresa</th>
+                <th class="px-3 py-3 font-semibold">RFC / Sector</th>
+                <th class="px-3 py-3 font-semibold">Estatus</th>
+                <th class="px-3 py-3 font-semibold">Registro</th>
+                <th class="px-3 py-3 text-right font-semibold">Acciones</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border">
+              <tr
+                v-for="company in companies"
+                :key="company.id"
+                class="transition-colors hover:bg-canvas/70"
+              >
+                <td class="px-3 py-3">
+                  <p class="font-semibold text-ink">
+                    {{ company.commercialName }}
+                  </p>
+                  <p class="text-[11px] text-ink-muted">
+                    {{ company.legalName }} · {{ company.email }}
+                  </p>
+                </td>
+                <td class="px-3 py-3 text-ink-secondary">
+                  <p class="font-mono text-[11px]">{{ company.taxId }}</p>
+                  <p class="text-[11px] text-ink-muted">{{ company.sector }}</p>
+                </td>
+                <td class="px-3 py-3">
+                  <span
+                    class="inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize"
+                    :class="statusBadgeClass(company.statusName)"
+                  >
+                    {{ company.statusName }}
+                  </span>
+                </td>
+                <td class="px-3 py-3 text-ink-muted">
+                  {{ formatDateTime(company.createdAt) }}
+                </td>
+                <td class="px-3 py-3">
+                  <div class="flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      class="ui-btn-secondary h-8 px-3 text-xs"
+                      @click="openLogsModal(company)"
+                    >
+                      <History class="size-3.5" :stroke-width="1.8" />
+                      Historial
+                    </button>
+                    <button
+                      type="button"
+                      class="ui-btn-primary h-8 px-3 text-xs"
+                      @click="openReviewModal(company)"
+                    >
+                      Revisar
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid max-h-[calc(100vh-21rem)] grid-cols-1 gap-3 overflow-y-auto md:hidden">
+          <div
+            v-for="company in companies"
+            :key="company.id"
+            class="rounded-2xl border border-border bg-canvas p-4 space-y-3"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="truncate text-sm font-bold text-ink">
                   {{ company.commercialName }}
                 </p>
-                <p class="text-[11px] text-ink-muted">
-                  {{ company.legalName }} · {{ company.email }}
+                <p class="truncate text-xs text-ink-muted">
+                  {{ company.legalName }}
                 </p>
-              </td>
-              <td class="px-3 py-3 text-ink-secondary">
-                <p class="font-mono text-[11px]">{{ company.taxId }}</p>
-                <p class="text-[11px] text-ink-muted">{{ company.sector }}</p>
-              </td>
-              <td class="px-3 py-3">
-                <span
-                  class="inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize"
-                  :class="statusBadgeClass(company.statusName)"
-                >
-                  {{ company.statusName }}
-                </span>
-              </td>
-              <td class="px-3 py-3 text-ink-muted">
-                {{ formatDateTime(company.createdAt) }}
-              </td>
-              <td class="px-3 py-3">
-                <div class="flex items-center justify-end gap-2">
-                  <button
-                    type="button"
-                    class="ui-btn-secondary h-8 px-3 text-xs"
-                    @click="openLogsModal(company)"
-                  >
-                    <History class="size-3.5" :stroke-width="1.8" />
-                    Historial
-                  </button>
-                  <button
-                    type="button"
-                    class="ui-btn-primary h-8 px-3 text-xs"
-                    @click="openReviewModal(company)"
-                  >
-                    Revisar
-                  </button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+              </div>
+              <span
+                class="shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize"
+                :class="statusBadgeClass(company.statusName)"
+              >
+                {{ company.statusName }}
+              </span>
+            </div>
+
+            <div class="space-y-1 text-xs text-ink-secondary">
+              <p class="truncate">{{ company.email }}</p>
+              <p class="font-mono text-[11px] text-ink-muted">
+                {{ company.taxId }} · {{ company.sector }}
+              </p>
+            </div>
+
+            <div class="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                class="ui-btn-secondary h-9 flex-1 text-xs"
+                @click="openLogsModal(company)"
+              >
+                <History class="size-3.5" :stroke-width="1.8" />
+                Historial
+              </button>
+              <button
+                type="button"
+                class="ui-btn-primary h-9 flex-1 text-xs"
+                @click="openReviewModal(company)"
+              >
+                Revisar
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <MoleculesPageNavigator

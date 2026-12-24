@@ -68,7 +68,10 @@
         Aún no tienes vacantes registradas.
       </div>
 
-      <div v-else class="space-y-3">
+      <div
+        v-else
+        class="max-h-[calc(100vh-21rem)] space-y-3 overflow-y-auto pr-1"
+      >
         <div
           v-for="offer in myOffers"
           :key="offer.id"

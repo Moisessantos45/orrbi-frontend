@@ -125,75 +125,132 @@
         No se encontraron registros para este catálogo.
       </div>
 
-      <div v-else class="overflow-x-auto">
-        <table class="w-full text-left text-xs">
-          <thead>
-            <tr class="border-b border-border text-[11px] uppercase tracking-wider text-ink-muted">
-              <th class="px-3 py-3 font-semibold">ID</th>
-              <th class="px-3 py-3 font-semibold">Nombre</th>
-              <th
-                v-if="paginated.resource === 'skills'"
-                class="px-3 py-3 font-semibold"
-              >
-                Categoría
-              </th>
-              <th class="px-3 py-3 font-semibold">Estatus</th>
-              <th class="px-3 py-3 text-right font-semibold">Acciones</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-border">
-            <tr
-              v-for="item in adminItems"
-              :key="item.id"
-              class="transition-colors hover:bg-canvas/70"
-            >
-              <td class="px-3 py-3 font-mono text-ink-muted">#{{ item.id }}</td>
-              <td class="px-3 py-3 font-semibold text-ink">{{ item.name }}</td>
-              <td
-                v-if="paginated.resource === 'skills'"
-                class="px-3 py-3 text-ink-secondary"
-              >
-                {{ item.category || "—" }}
-              </td>
-              <td class="px-3 py-3">
-                <span
-                  class="inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
-                  :class="
-                    item.active
-                      ? 'border-tag-emerald-border bg-tag-emerald-bg text-tag-emerald-fg'
-                      : 'border-tag-red-border bg-tag-red-bg text-tag-red-fg'
-                  "
+      <div v-else class="space-y-3">
+        <div class="hidden max-h-[calc(100vh-23rem)] overflow-y-auto md:block">
+          <table class="w-full text-left text-xs">
+            <thead class="sticky top-0 z-10 bg-surface">
+              <tr class="border-b border-border text-[11px] uppercase tracking-wider text-ink-muted">
+                <th class="px-3 py-3 font-semibold">ID</th>
+                <th class="px-3 py-3 font-semibold">Nombre</th>
+                <th
+                  v-if="paginated.resource === 'skills'"
+                  class="px-3 py-3 font-semibold"
                 >
-                  {{ item.active ? "Activo" : "Inactivo" }}
-                </span>
-              </td>
-              <td class="px-3 py-3">
-                <div class="flex items-center justify-end gap-2">
-                  <button
-                    type="button"
-                    class="ui-btn-secondary h-8 px-3 text-xs"
-                    @click="openEditModal(item)"
-                  >
-                    <Pencil class="size-3.5" :stroke-width="1.8" />
-                    Editar
-                  </button>
-                  <button
-                    type="button"
-                    class="ui-btn-secondary h-8 px-3 text-xs"
+                  Categoría
+                </th>
+                <th class="px-3 py-3 font-semibold">Estatus</th>
+                <th class="px-3 py-3 text-right font-semibold">Acciones</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border">
+              <tr
+                v-for="item in adminItems"
+                :key="item.id"
+                class="transition-colors hover:bg-canvas/70"
+              >
+                <td class="px-3 py-3 font-mono text-ink-muted">#{{ item.id }}</td>
+                <td class="px-3 py-3 font-semibold text-ink">{{ item.name }}</td>
+                <td
+                  v-if="paginated.resource === 'skills'"
+                  class="px-3 py-3 text-ink-secondary"
+                >
+                  {{ item.category || "—" }}
+                </td>
+                <td class="px-3 py-3">
+                  <span
+                    class="inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
                     :class="
                       item.active
-                        ? 'border-tag-red-border text-tag-red-fg hover:bg-tag-red-bg'
-                        : 'border-tag-emerald-border text-tag-emerald-fg hover:bg-tag-emerald-bg'
+                        ? 'border-tag-emerald-border bg-tag-emerald-bg text-tag-emerald-fg'
+                        : 'border-tag-red-border bg-tag-red-bg text-tag-red-fg'
                     "
-                    @click="toggleStatus(item)"
                   >
-                    {{ item.active ? "Desactivar" : "Reactivar" }}
-                  </button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+                    {{ item.active ? "Activo" : "Inactivo" }}
+                  </span>
+                </td>
+                <td class="px-3 py-3">
+                  <div class="flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      class="ui-btn-secondary h-8 px-3 text-xs"
+                      @click="openEditModal(item)"
+                    >
+                      <Pencil class="size-3.5" :stroke-width="1.8" />
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      class="ui-btn-secondary h-8 px-3 text-xs"
+                      :class="
+                        item.active
+                          ? 'border-tag-red-border text-tag-red-fg hover:bg-tag-red-bg'
+                          : 'border-tag-emerald-border text-tag-emerald-fg hover:bg-tag-emerald-bg'
+                      "
+                      @click="toggleStatus(item)"
+                    >
+                      {{ item.active ? "Desactivar" : "Reactivar" }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid max-h-[calc(100vh-23rem)] grid-cols-1 gap-3 overflow-y-auto md:hidden">
+          <div
+            v-for="item in adminItems"
+            :key="item.id"
+            class="rounded-2xl border border-border bg-canvas p-4 space-y-3"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="truncate text-sm font-bold text-ink">{{ item.name }}</p>
+                <p class="mt-0.5 font-mono text-[11px] text-ink-muted">
+                  #{{ item.id
+                  }}{{
+                    paginated.resource === "skills" && item.category
+                      ? ` · ${item.category}`
+                      : ""
+                  }}
+                </p>
+              </div>
+              <span
+                class="shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
+                :class="
+                  item.active
+                    ? 'border-tag-emerald-border bg-tag-emerald-bg text-tag-emerald-fg'
+                    : 'border-tag-red-border bg-tag-red-bg text-tag-red-fg'
+                "
+              >
+                {{ item.active ? "Activo" : "Inactivo" }}
+              </span>
+            </div>
+
+            <div class="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                class="ui-btn-secondary h-9 flex-1 text-xs"
+                @click="openEditModal(item)"
+              >
+                <Pencil class="size-3.5" :stroke-width="1.8" />
+                Editar
+              </button>
+              <button
+                type="button"
+                class="ui-btn-secondary h-9 flex-1 text-xs"
+                :class="
+                  item.active
+                    ? 'border-tag-red-border text-tag-red-fg hover:bg-tag-red-bg'
+                    : 'border-tag-emerald-border text-tag-emerald-fg hover:bg-tag-emerald-bg'
+                "
+                @click="toggleStatus(item)"
+              >
+                {{ item.active ? "Desactivar" : "Reactivar" }}
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <MoleculesPageNavigator

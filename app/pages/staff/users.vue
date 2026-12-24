@@ -32,65 +32,111 @@
         No hay usuarios de staff registrados.
       </div>
 
-      <div v-else class="overflow-x-auto">
-        <table class="w-full text-left text-xs">
-          <thead>
-            <tr class="border-b border-border text-[11px] uppercase tracking-wider text-ink-muted">
-              <th class="px-3 py-3 font-semibold">Usuario</th>
-              <th class="px-3 py-3 font-semibold">Rol</th>
-              <th class="px-3 py-3 font-semibold">Puesto / Campus</th>
-              <th class="px-3 py-3 font-semibold">Estatus</th>
-              <th class="px-3 py-3 text-right font-semibold">Cambiar estatus</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-border">
-            <tr
-              v-for="member in users"
-              :key="member.authId"
-              class="transition-colors hover:bg-canvas/70"
-            >
-              <td class="px-3 py-3">
-                <p class="font-semibold text-ink">
+      <div v-else class="space-y-3">
+        <div class="hidden max-h-[calc(100vh-18rem)] overflow-y-auto md:block">
+          <table class="w-full text-left text-xs">
+            <thead class="sticky top-0 z-10 bg-surface">
+              <tr class="border-b border-border text-[11px] uppercase tracking-wider text-ink-muted">
+                <th class="px-3 py-3 font-semibold">Usuario</th>
+                <th class="px-3 py-3 font-semibold">Rol</th>
+                <th class="px-3 py-3 font-semibold">Puesto / Campus</th>
+                <th class="px-3 py-3 font-semibold">Estatus</th>
+                <th class="px-3 py-3 text-right font-semibold">Cambiar estatus</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border">
+              <tr
+                v-for="member in users"
+                :key="member.authId"
+                class="transition-colors hover:bg-canvas/70"
+              >
+                <td class="px-3 py-3">
+                  <p class="font-semibold text-ink">
+                    {{ `${member.firstName} ${member.lastName}`.trim() || "Sin nombre" }}
+                  </p>
+                  <p class="text-[11px] text-ink-muted">{{ member.email }}</p>
+                </td>
+                <td class="px-3 py-3">
+                  <span
+                    class="rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold capitalize text-brand-primary"
+                  >
+                    {{ member.role.name || "—" }}
+                  </span>
+                </td>
+                <td class="px-3 py-3 text-ink-secondary">
+                  <p>{{ member.position.name || "—" }}</p>
+                  <p class="text-[11px] text-ink-muted">
+                    {{ member.campus.name || "Alcance global" }}
+                  </p>
+                </td>
+                <td class="px-3 py-3">
+                  <span
+                    class="inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize"
+                    :class="statusClass(member.status.name)"
+                  >
+                    {{ member.status.name || "—" }}
+                  </span>
+                </td>
+                <td class="px-3 py-3">
+                  <div class="ml-auto w-44">
+                    <AtomsDynamicDropdown
+                      :model-value="member.status.name.toLowerCase()"
+                      :options="userStatusOptions"
+                      :disabled="subLoading"
+                      default-label="Estatus"
+                      rounded-class="rounded-xl"
+                      @change="(val) => handleStatusChange(member.authId, String(val))"
+                    />
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid max-h-[calc(100vh-18rem)] grid-cols-1 gap-3 overflow-y-auto md:hidden">
+          <div
+            v-for="member in users"
+            :key="member.authId"
+            class="rounded-2xl border border-border bg-canvas p-4 space-y-3"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="truncate text-sm font-bold text-ink">
                   {{ `${member.firstName} ${member.lastName}`.trim() || "Sin nombre" }}
                 </p>
-                <p class="text-[11px] text-ink-muted">{{ member.email }}</p>
-              </td>
-              <td class="px-3 py-3">
-                <span
-                  class="rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold capitalize text-brand-primary"
-                >
-                  {{ member.role.name || "—" }}
-                </span>
-              </td>
-              <td class="px-3 py-3 text-ink-secondary">
-                <p>{{ member.position.name || "—" }}</p>
-                <p class="text-[11px] text-ink-muted">
-                  {{ member.campus.name || "Alcance global" }}
-                </p>
-              </td>
-              <td class="px-3 py-3">
-                <span
-                  class="inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize"
-                  :class="statusClass(member.status.name)"
-                >
-                  {{ member.status.name || "—" }}
-                </span>
-              </td>
-              <td class="px-3 py-3">
-                <div class="ml-auto w-44">
-                  <AtomsDynamicDropdown
-                    :model-value="member.status.name.toLowerCase()"
-                    :options="userStatusOptions"
-                    :disabled="subLoading"
-                    default-label="Estatus"
-                    rounded-class="rounded-xl"
-                    @change="(val) => handleStatusChange(member.authId, String(val))"
-                  />
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+                <p class="truncate text-xs text-ink-muted">{{ member.email }}</p>
+              </div>
+              <span
+                class="shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize"
+                :class="statusClass(member.status.name)"
+              >
+                {{ member.status.name || "—" }}
+              </span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span
+                class="rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold capitalize text-brand-primary"
+              >
+                {{ member.role.name || "—" }}
+              </span>
+              <span class="text-ink-muted">
+                {{ member.position.name || "—" }} ·
+                {{ member.campus.name || "Alcance global" }}
+              </span>
+            </div>
+
+            <AtomsDynamicDropdown
+              :model-value="member.status.name.toLowerCase()"
+              :options="userStatusOptions"
+              :disabled="subLoading"
+              default-label="Cambiar estatus"
+              rounded-class="rounded-xl"
+              @change="(val) => handleStatusChange(member.authId, String(val))"
+            />
+          </div>
+        </div>
       </div>
     </div>
 

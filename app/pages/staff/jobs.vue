@@ -43,71 +43,127 @@
         No se encontraron vacantes con estos filtros.
       </div>
 
-      <div v-else class="overflow-x-auto">
-        <table class="w-full text-left text-xs">
-          <thead>
-            <tr class="border-b border-border text-[11px] uppercase tracking-wider text-ink-muted">
-              <th class="px-3 py-3 font-semibold">Vacante</th>
-              <th class="px-3 py-3 font-semibold">Empresa</th>
-              <th class="px-3 py-3 font-semibold">Modalidad / Tipo</th>
-              <th class="px-3 py-3 font-semibold">Estatus</th>
-              <th class="px-3 py-3 text-right font-semibold">Acciones</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-border">
-            <tr
-              v-for="offer in staffOffers"
-              :key="offer.id"
-              class="transition-colors hover:bg-canvas/70"
-            >
-              <td class="px-3 py-3">
-                <p class="font-semibold text-ink">{{ offer.title }}</p>
-                <p class="text-[11px] text-ink-muted">
-                  Vence: {{ offer.expirationDate }}
+      <div v-else class="space-y-3">
+        <div class="hidden max-h-[calc(100vh-21rem)] overflow-y-auto md:block">
+          <table class="w-full text-left text-xs">
+            <thead class="sticky top-0 z-10 bg-surface">
+              <tr class="border-b border-border text-[11px] uppercase tracking-wider text-ink-muted">
+                <th class="px-3 py-3 font-semibold">Vacante</th>
+                <th class="px-3 py-3 font-semibold">Empresa</th>
+                <th class="px-3 py-3 font-semibold">Modalidad / Tipo</th>
+                <th class="px-3 py-3 font-semibold">Estatus</th>
+                <th class="px-3 py-3 text-right font-semibold">Acciones</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border">
+              <tr
+                v-for="offer in staffOffers"
+                :key="offer.id"
+                class="transition-colors hover:bg-canvas/70"
+              >
+                <td class="px-3 py-3">
+                  <p class="font-semibold text-ink">{{ offer.title }}</p>
+                  <p class="text-[11px] text-ink-muted">
+                    Vence: {{ offer.expirationDate }}
+                  </p>
+                </td>
+                <td class="px-3 py-3 text-ink-secondary">
+                  {{ offer.companyName }}
+                </td>
+                <td class="px-3 py-3 text-ink-secondary">
+                  {{ offer.modalityName }} · {{ offer.jobTypeName }}
+                </td>
+                <td class="px-3 py-3">
+                  <span
+                    class="inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize"
+                    :class="statusBadgeClass(offer.statusName)"
+                  >
+                    {{ offer.statusName }}
+                  </span>
+                </td>
+                <td class="px-3 py-3">
+                  <div class="flex items-center justify-end gap-2">
+                    <NuxtLink
+                      :to="`/jobs/${offer.id}`"
+                      class="ui-btn-secondary h-8 px-3 text-xs"
+                    >
+                      Ver
+                    </NuxtLink>
+                    <button
+                      type="button"
+                      class="ui-btn-secondary h-8 px-3 text-xs"
+                      @click="openLogsModal(offer)"
+                    >
+                      <History class="size-3.5" :stroke-width="1.8" />
+                      Historial
+                    </button>
+                    <button
+                      type="button"
+                      class="ui-btn-primary h-8 px-3 text-xs"
+                      @click="openReviewModal(offer)"
+                    >
+                      Revisar
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid max-h-[calc(100vh-21rem)] grid-cols-1 gap-3 overflow-y-auto md:hidden">
+          <div
+            v-for="offer in staffOffers"
+            :key="offer.id"
+            class="rounded-2xl border border-border bg-canvas p-4 space-y-3"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="truncate text-sm font-bold text-ink">
+                  {{ offer.title }}
                 </p>
-              </td>
-              <td class="px-3 py-3 text-ink-secondary">
-                {{ offer.companyName }}
-              </td>
-              <td class="px-3 py-3 text-ink-secondary">
-                {{ offer.modalityName }} · {{ offer.jobTypeName }}
-              </td>
-              <td class="px-3 py-3">
-                <span
-                  class="inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize"
-                  :class="statusBadgeClass(offer.statusName)"
-                >
-                  {{ offer.statusName }}
-                </span>
-              </td>
-              <td class="px-3 py-3">
-                <div class="flex items-center justify-end gap-2">
-                  <NuxtLink
-                    :to="`/jobs/${offer.id}`"
-                    class="ui-btn-secondary h-8 px-3 text-xs"
-                  >
-                    Ver
-                  </NuxtLink>
-                  <button
-                    type="button"
-                    class="ui-btn-secondary h-8 px-3 text-xs"
-                    @click="openLogsModal(offer)"
-                  >
-                    <History class="size-3.5" :stroke-width="1.8" />
-                    Historial
-                  </button>
-                  <button
-                    type="button"
-                    class="ui-btn-primary h-8 px-3 text-xs"
-                    @click="openReviewModal(offer)"
-                  >
-                    Revisar
-                  </button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+                <p class="truncate text-xs text-ink-muted">
+                  {{ offer.companyName }}
+                </p>
+              </div>
+              <span
+                class="shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize"
+                :class="statusBadgeClass(offer.statusName)"
+              >
+                {{ offer.statusName }}
+              </span>
+            </div>
+
+            <p class="text-xs text-ink-secondary">
+              {{ offer.modalityName }} · {{ offer.jobTypeName }} · Vence:
+              {{ offer.expirationDate }}
+            </p>
+
+            <div class="flex items-center gap-2 pt-1">
+              <NuxtLink
+                :to="`/jobs/${offer.id}`"
+                class="ui-btn-secondary h-9 flex-1 text-xs"
+              >
+                Ver
+              </NuxtLink>
+              <button
+                type="button"
+                class="ui-btn-secondary h-9 flex-1 text-xs"
+                @click="openLogsModal(offer)"
+              >
+                <History class="size-3.5" :stroke-width="1.8" />
+                Historial
+              </button>
+              <button
+                type="button"
+                class="ui-btn-primary h-9 flex-1 text-xs"
+                @click="openReviewModal(offer)"
+              >
+                Revisar
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <MoleculesPageNavigator
