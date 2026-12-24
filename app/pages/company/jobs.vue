@@ -95,6 +95,12 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
+              <NuxtLink
+                :to="`/company/jobs/${offer.id}/postulations`"
+                class="ui-btn-primary h-8 px-3 text-xs"
+              >
+                Postulantes
+              </NuxtLink>
               <button
                 type="button"
                 class="ui-btn-secondary h-8 px-3 text-xs"

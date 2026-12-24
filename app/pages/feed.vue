@@ -194,12 +194,21 @@
               </button>
             </div>
 
-            <NuxtLink
-              :to="`/jobs/${item.id}`"
-              class="ui-btn-primary h-9 px-4 text-xs"
-            >
-              Ver vacante
-            </NuxtLink>
+            <div class="flex items-center gap-2">
+              <NuxtLink
+                :to="`/jobs/${item.id}`"
+                class="ui-btn-secondary h-9 px-3.5 text-xs"
+              >
+                Detalle
+              </NuxtLink>
+              <button
+                type="button"
+                class="ui-btn-primary h-9 px-4 text-xs"
+                @click="openApplyModal(item)"
+              >
+                Postularme
+              </button>
+            </div>
           </div>
         </article>
       </div>
@@ -211,6 +220,14 @@
         :change-page="changePage"
       />
     </div>
+
+    <PostulationApplyModal
+      :open="applyModalOpen"
+      :job-offer-id="applyTarget.id"
+      :job-title="applyTarget.title"
+      @close="applyModalOpen = false"
+      @applied="handleApplied"
+    />
   </div>
 </template>
 
@@ -231,6 +248,18 @@ const matchStore = useMatchStore();
 const { feed, feedPaginated, loading, actionLoading } = storeToRefs(matchStore);
 
 const locating = ref(false);
+const applyModalOpen = ref(false);
+const applyTarget = reactive({ id: 0, title: "" });
+
+const openApplyModal = (item: MatchFeedItem) => {
+  applyTarget.id = item.id;
+  applyTarget.title = item.title;
+  applyModalOpen.value = true;
+};
+
+const handleApplied = (jobOfferId: number) => {
+  feed.value = feed.value.filter((item) => item.id !== jobOfferId);
+};
 
 const radiusOptions: DropdownOption[] = [
   { id: 10, label: "10 km" },

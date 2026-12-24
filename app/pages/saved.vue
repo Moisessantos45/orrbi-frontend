@@ -107,12 +107,21 @@
               Quitar
             </button>
 
-            <NuxtLink
-              :to="`/jobs/${item.id}`"
-              class="ui-btn-primary h-9 px-4 text-xs"
-            >
-              Ver vacante
-            </NuxtLink>
+            <div class="flex items-center gap-2">
+              <NuxtLink
+                :to="`/jobs/${item.id}`"
+                class="ui-btn-secondary h-9 px-3.5 text-xs"
+              >
+                Detalle
+              </NuxtLink>
+              <button
+                type="button"
+                class="ui-btn-primary h-9 px-4 text-xs"
+                @click="openApplyModal(item)"
+              >
+                Postularme
+              </button>
+            </div>
           </div>
         </article>
       </div>
@@ -124,6 +133,13 @@
         :change-page="changePage"
       />
     </div>
+
+    <PostulationApplyModal
+      :open="applyModalOpen"
+      :job-offer-id="applyTarget.id"
+      :job-title="applyTarget.title"
+      @close="applyModalOpen = false"
+    />
   </div>
 </template>
 
@@ -143,6 +159,15 @@ const toast = useToast();
 const matchStore = useMatchStore();
 const { saved, savedPaginated, loading, actionLoading } =
   storeToRefs(matchStore);
+
+const applyModalOpen = ref(false);
+const applyTarget = reactive({ id: 0, title: "" });
+
+const openApplyModal = (item: SavedJobOfferItem) => {
+  applyTarget.id = item.id;
+  applyTarget.title = item.title;
+  applyModalOpen.value = true;
+};
 
 const formatSalary = (item: SavedJobOfferItem) => {
   if (!item.showSalary) return "Confidencial";

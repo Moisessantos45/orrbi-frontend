@@ -59,6 +59,15 @@
             Guardar
           </button>
 
+          <button
+            v-if="authenticated && profileType === 'candidate'"
+            type="button"
+            class="ui-btn-primary h-10 px-5 text-xs"
+            @click="applyModalOpen = true"
+          >
+            Postularme
+          </button>
+
           <NuxtLink
             v-if="!authenticated"
             to="/login"
@@ -151,6 +160,13 @@
         </div>
       </div>
     </article>
+
+    <PostulationApplyModal
+      :open="applyModalOpen"
+      :job-offer-id="currentOffer.id ?? 0"
+      :job-title="currentOffer.title"
+      @close="applyModalOpen = false"
+    />
   </div>
 </template>
 
@@ -172,6 +188,8 @@ const { authenticated, profileType } = storeToRefs(authStore);
 const { currentOffer, offerSkills, offerLanguages, loading } =
   storeToRefs(jobOfferStore);
 const { actionLoading } = storeToRefs(matchStore);
+
+const applyModalOpen = ref(false);
 
 const salaryLabel = computed(() => {
   const o = currentOffer.value;
