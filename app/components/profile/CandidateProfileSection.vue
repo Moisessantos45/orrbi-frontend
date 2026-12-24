@@ -103,6 +103,14 @@
           />
         </label>
 
+        <NuxtLink
+          v-if="hasProfileId"
+          to="/cv-editor"
+          class="ui-btn-primary h-8 px-3 text-xs"
+        >
+          Editor CV (Typst)
+        </NuxtLink>
+
         <a
           v-if="profile.curriculumVitaeUrl"
           :href="profile.curriculumVitaeUrl"

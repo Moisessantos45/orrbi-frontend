@@ -224,6 +224,7 @@ import {
   Building2,
   ClipboardList,
   Database,
+  FileCode2,
   LogOut,
   Menu,
   Search,
@@ -244,6 +245,7 @@ const authStore = useAuthStore();
 const candidateStore = useCandidateStore();
 const companyStore = useCompanyStore();
 const staffStore = useStaffStore();
+const cvStore = useCvStore();
 
 const { authData, currentRoleName, profileType } = storeToRefs(authStore);
 const mobileMenuOpen = ref(false);
@@ -274,6 +276,7 @@ const navItems = computed<NavItem[]>(() => {
       { label: "Explorar vacantes", to: "/jobs", icon: Search },
       { label: "Guardadas", to: "/saved", icon: Bookmark },
       { label: "Mis postulaciones", to: "/applications", icon: ClipboardList },
+      { label: "Editor CV", to: "/cv-editor", icon: FileCode2 },
       { label: "Mi perfil", to: "/profile", icon: UserIcon },
     ];
   }
@@ -364,6 +367,7 @@ async function handleLogout() {
   candidateStore.resetState();
   companyStore.resetState();
   staffStore.resetState();
+  cvStore.resetState();
   navigateTo("/");
 }
 </script>
