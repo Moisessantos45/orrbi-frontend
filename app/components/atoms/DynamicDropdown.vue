@@ -45,7 +45,7 @@
 
       <div
         v-if="isOpen"
-        class="fixed z-50 mt-1.5 min-w-36 overflow-hidden rounded-2xl border border-border bg-surface p-1.5 shadow-ui-modal"
+        class="fixed z-50 mt-1.5 max-h-60 min-w-36 overflow-y-auto rounded-2xl border border-border bg-surface p-1.5 shadow-ui-modal"
         :style="dropdownStyle"
       >
         <button

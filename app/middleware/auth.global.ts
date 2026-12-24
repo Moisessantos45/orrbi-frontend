@@ -1,6 +1,5 @@
 export default defineNuxtRouteMiddleware(async (to) => {
   const authStore = useAuthStore();
-  const userStore = useUserStore();
 
   const path =
     to.path.length > 1 && to.path.endsWith("/")
@@ -28,16 +27,20 @@ export default defineNuxtRouteMiddleware(async (to) => {
     return;
   }
 
-  await userStore.getUser();
+  if (authStore.publicRoles.length === 0) {
+    await authStore.getPublicRoles();
+  }
 
   const profileIncomplete =
-    authStore.authData?.fullProfile === false && !userStore.dataForm?.id;
+    authStore.authData?.fullProfile === false &&
+    authStore.profileType !== "staff";
+
   if (profileIncomplete && path !== "/profile") {
     return navigateTo("/profile");
   }
 
   const isAuthOnlyPage = path === "/login" || path === "/register";
   if (isAuthOnlyPage) {
-    return navigateTo(profileIncomplete ? "/profile" : "/");
+    return navigateTo(profileIncomplete ? "/profile" : "/profile");
   }
 });

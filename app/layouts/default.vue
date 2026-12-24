@@ -115,18 +115,28 @@ import { Briefcase, LogOut } from "lucide-vue-next";
 
 const route = useRoute();
 const authStore = useAuthStore();
-const userStore = useUserStore();
-const { authenticated } = storeToRefs(authStore);
+const candidateStore = useCandidateStore();
+const companyStore = useCompanyStore();
+const staffStore = useStaffStore();
+const { authenticated, profileType } = storeToRefs(authStore);
 
 const displayName = computed(() => {
-  const first = userStore.dataForm?.firstName?.trim();
-  const last = userStore.dataForm?.lastName?.trim();
-  if (first || last) return `${first ?? ""} ${last ?? ""}`.trim();
-  return (
-    authStore.authData?.email?.split("@")[0] ||
-    userStore.dataForm?.email?.split("@")[0] ||
-    "Usuario"
-  );
+  if (profileType.value === "candidate") {
+    const full =
+      `${candidateStore.profile.firstName} ${candidateStore.profile.lastName}`.trim();
+    if (full) return full;
+  }
+  if (profileType.value === "company") {
+    if (companyStore.profile.commercialName.trim()) {
+      return companyStore.profile.commercialName.trim();
+    }
+  }
+  if (profileType.value === "staff") {
+    const full =
+      `${staffStore.profile.firstName} ${staffStore.profile.lastName}`.trim();
+    if (full) return full;
+  }
+  return authStore.authData?.email?.split("@")[0] || "Usuario";
 });
 
 const displayInitials = computed(() => {
@@ -141,6 +151,9 @@ const displayInitials = computed(() => {
 
 async function handleLogout() {
   await authStore.logout();
+  candidateStore.resetState();
+  companyStore.resetState();
+  staffStore.resetState();
   navigateTo("/");
 }
 </script>

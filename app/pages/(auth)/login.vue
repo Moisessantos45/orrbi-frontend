@@ -179,9 +179,7 @@ const handleSubmit = async () => {
   await authStore.getSession();
   toast.success("Inicio de sesión exitoso.");
 
-  const destination =
-    authStore.authData?.fullProfile === false ? "/profile" : "/";
-  navigateTo(destination);
+  navigateTo("/profile");
 };
 
 const handleVerifyTwoFactor = async () => {
@@ -203,9 +201,7 @@ const handleVerifyTwoFactor = async () => {
   await authStore.getSession();
   toast.success("Verificación completada. Bienvenido.");
 
-  const destination =
-    authStore.authData?.fullProfile === false ? "/profile" : "/";
-  navigateTo(destination);
+  navigateTo("/profile");
 };
 
 const cancelTwoFactor = () => {

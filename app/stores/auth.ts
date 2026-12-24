@@ -87,12 +87,49 @@ export const useAuthStore = defineStore("auth", () => {
     }
   };
 
+  const defaultRoleById: Record<number, string> = {
+    1: "admin",
+    2: "manager",
+    3: "coordinator",
+    4: "company",
+    5: "student",
+    6: "graduate",
+    7: "external",
+  };
+
   const getRoleNameById = (roleId: number): string => {
     const found =
       publicRoles.value.find((role) => role.id === roleId) ||
       internalRoles.value.find((role) => role.id === roleId);
-    return found?.label ?? "";
+    if (found?.label) {
+      return found.label.trim().toLowerCase();
+    }
+    return defaultRoleById[roleId] ?? "";
   };
+
+  const currentRoleName = computed(() =>
+    getRoleNameById(authData.value.roleId),
+  );
+
+  const profileType = computed<"candidate" | "company" | "staff" | null>(() => {
+    const role = currentRoleName.value;
+    if (role === "student" || role === "graduate" || role === "external") {
+      return "candidate";
+    }
+    if (role === "company") {
+      return "company";
+    }
+    if (role === "admin" || role === "manager" || role === "coordinator") {
+      return "staff";
+    }
+    return null;
+  });
+
+  const isAcademicRequired = computed(
+    () =>
+      currentRoleName.value === "student" ||
+      currentRoleName.value === "graduate",
+  );
 
   const getPublicRoles = async () => {
     return await execRoles(() => apiPublic.get("/auth/roles/public"), {
@@ -555,6 +592,9 @@ export const useAuthStore = defineStore("auth", () => {
     authData,
     publicRoles,
     internalRoles,
+    currentRoleName,
+    profileType,
+    isAcademicRequired,
     loading,
     rolesLoading,
     accountNotVerified,
