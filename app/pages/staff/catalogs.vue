@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-6">
+  <div class="space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-4">
       <div>
         <h2 class="text-xl font-bold tracking-tight text-ink">
@@ -138,7 +138,7 @@
       </div>
 
       <div v-else class="space-y-3">
-        <div class="hidden max-h-[calc(100vh-23rem)] overflow-y-auto md:block">
+        <div class="hidden min-h-[26rem] max-h-[max(26rem,calc(100vh-18rem))] overflow-y-auto md:block">
           <table class="w-full text-left text-xs">
             <thead class="sticky top-0 z-10 bg-surface">
               <tr class="border-b border-border text-[11px] uppercase tracking-wider text-ink-muted">
@@ -209,7 +209,7 @@
           </table>
         </div>
 
-        <div class="grid max-h-[calc(100vh-23rem)] grid-cols-1 gap-3 overflow-y-auto md:hidden">
+        <div class="grid min-h-[22rem] max-h-[max(22rem,calc(100vh-18rem))] content-start grid-cols-1 gap-3 overflow-y-auto md:hidden">
           <div
             v-for="item in adminItems"
             :key="item.id"
