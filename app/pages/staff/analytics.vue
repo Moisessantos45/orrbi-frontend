@@ -398,7 +398,7 @@
         </div>
         <div
           v-else
-          class="h-[340px] w-full overflow-hidden rounded-2xl border border-border"
+          class="h-85 w-full overflow-hidden rounded-2xl border border-border"
         >
           <ClientOnly>
             <LMap
