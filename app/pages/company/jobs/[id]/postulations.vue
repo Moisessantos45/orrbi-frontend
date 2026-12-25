@@ -99,7 +99,7 @@
 
       <div v-else class="space-y-3">
         <div
-          class="hidden min-h-[22rem] max-h-[max(22rem,calc(100vh-20rem))] overflow-y-auto md:block"
+          class="hidden min-h-[26rem] max-h-[max(26rem,calc(100vh-17rem))] overflow-y-auto md:block"
         >
           <table class="w-full text-left text-xs">
             <thead class="sticky top-0 z-10 bg-surface">
@@ -227,7 +227,7 @@
         </div>
 
         <div
-          class="grid max-h-[calc(100vh-21rem)] grid-cols-1 gap-3 overflow-y-auto md:hidden"
+          class="grid min-h-[22rem] max-h-[max(22rem,calc(100vh-17rem))] content-start grid-cols-1 gap-3 overflow-y-auto md:hidden"
         >
           <div
             v-for="item in offerPostulations"
@@ -343,7 +343,7 @@
 
       <div
         v-else
-        class="grid max-h-[max(24rem,calc(100vh-19rem))] grid-cols-1 gap-4 overflow-y-auto pr-1 lg:grid-cols-2"
+        class="grid min-h-[26rem] max-h-[max(26rem,calc(100vh-17rem))] content-start grid-cols-1 gap-4 overflow-y-auto pr-1 lg:grid-cols-2"
       >
         <div
           v-for="cand in suggestedCandidates"

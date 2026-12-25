@@ -37,7 +37,7 @@
 
       <div
         v-else
-        class="grid max-h-[calc(100vh-19rem)] grid-cols-1 gap-4 overflow-y-auto pr-1 md:grid-cols-2"
+        class="grid min-h-[26rem] max-h-[max(26rem,calc(100vh-17rem))] content-start grid-cols-1 gap-4 overflow-y-auto pr-1 md:grid-cols-2"
       >
         <article
           v-for="item in saved"

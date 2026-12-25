@@ -70,7 +70,7 @@
 
       <div
         v-else
-        class="max-h-[calc(100vh-21rem)] space-y-3 overflow-y-auto pr-1"
+        class="min-h-[26rem] max-h-[max(26rem,calc(100vh-17rem))] space-y-3 overflow-y-auto pr-1"
       >
         <div
           v-for="offer in myOffers"
