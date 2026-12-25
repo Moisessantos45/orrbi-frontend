@@ -385,7 +385,7 @@
         </div>
 
         <div
-          v-if="geoLoading"
+          v-if="geoLoading && staffGeo.points.length === 0"
           class="py-14 text-center text-xs text-ink-muted"
         >
           Cargando puntos en el mapa...
@@ -728,10 +728,9 @@ const loadAll = async () => {
 };
 
 onMounted(async () => {
-  nextTick(() => {
-    mapReady.value = true;
-  });
   await catalogStore.getFaculties();
   await loadAll();
+  await nextTick();
+  mapReady.value = true;
 });
 </script>

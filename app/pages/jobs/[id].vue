@@ -8,7 +8,7 @@
       </button>
     </div>
 
-    <div v-if="loading" class="py-16 text-center text-sm text-ink-muted">
+    <div v-if="!pageReady || loading" class="py-16 text-center text-sm text-ink-muted">
       Cargando detalle de la vacante...
     </div>
 
@@ -200,6 +200,7 @@ const { currentOffer, offerSkills, offerLanguages, loading } =
 const { saved, actionLoading } = storeToRefs(matchStore);
 
 const applyModalOpen = ref(false);
+const pageReady = ref(false);
 
 const isOfferSaved = computed(() => {
   const id = Number(route.params.id);
@@ -253,12 +254,16 @@ const handleApplied = () => {
 
 onMounted(async () => {
   const id = Number(route.params.id);
-  if (!id || Number.isNaN(id)) return;
+  if (!id || Number.isNaN(id)) {
+    pageReady.value = true;
+    return;
+  }
   await Promise.allSettled([
     jobOfferStore.getJobOfferById(id),
     jobOfferStore.getOfferSkills(id),
     jobOfferStore.getOfferLanguages(id),
   ]);
+  pageReady.value = true;
   if (
     authenticated.value &&
     profileType.value === "candidate" &&
