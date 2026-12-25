@@ -1,6 +1,7 @@
 export const useJobOfferStore = defineStore("jobOffer", () => {
   const { exec, loading } = useApiResult();
   const { exec: execSub, loading: subLoading } = useApiResult();
+  const { exec: execDetail, loading: detailLoading } = useApiResult();
   const { exec: execSuggest, loading: suggestLoading } = useApiResult();
   const { exec: execSimilar, loading: similarLoading } = useApiResult();
 
@@ -20,6 +21,7 @@ export const useJobOfferStore = defineStore("jobOffer", () => {
   const currentOffer = ref<JobOfferDetail>(
     structuredClone(initialJobOfferDetailState),
   );
+  const offerDetail = ref<JobOfferDetail | null>(null);
   const offerSkills = ref<JobOfferSkill[]>([]);
   const offerLanguages = ref<JobOfferLanguage[]>([]);
   const suggestedSkills = ref<SuggestedJobSkill[]>([]);
@@ -75,6 +77,23 @@ export const useJobOfferStore = defineStore("jobOffer", () => {
       },
       onSuccess: (data) => {
         currentOffer.value = data;
+      },
+      onError: (_) => {},
+    });
+  };
+
+  const getOfferDetailById = async (id: number) => {
+    offerDetail.value = null;
+    return await execDetail(() => apiPublic.get(`/job-offers/${id}`), {
+      mapper(res) {
+        const extractedData = res.data?.data ?? null;
+        if (!extractedData) {
+          throw new Error("No se encontró la vacante.");
+        }
+        return mapperJobOfferDetail(extractedData);
+      },
+      onSuccess: (data) => {
+        offerDetail.value = data;
       },
       onError: (_) => {},
     });
@@ -402,6 +421,7 @@ export const useJobOfferStore = defineStore("jobOffer", () => {
     staffOffers,
     staffPaginated,
     currentOffer,
+    offerDetail,
     offerSkills,
     offerLanguages,
     suggestedSkills,
@@ -410,10 +430,12 @@ export const useJobOfferStore = defineStore("jobOffer", () => {
     logsPagination,
     loading,
     subLoading,
+    detailLoading,
     suggestLoading,
     similarLoading,
     getPublicJobOffers,
     getJobOfferById,
+    getOfferDetailById,
     getOfferSkills,
     getOfferLanguages,
     getMyJobOffers,

@@ -90,12 +90,14 @@
                 </td>
                 <td class="px-3 py-3">
                   <div class="flex items-center justify-end gap-2">
-                    <NuxtLink
-                      :to="`/jobs/${offer.id}`"
+                    <button
+                      type="button"
                       class="ui-btn-secondary h-8 px-3 text-xs"
+                      @click="openOfferDetail(offer.id)"
                     >
-                      Ver
-                    </NuxtLink>
+                      <Eye class="size-3.5" :stroke-width="1.8" />
+                      Ver detalles
+                    </button>
                     <button
                       type="button"
                       class="ui-btn-secondary h-8 px-3 text-xs"
@@ -153,13 +155,15 @@
               {{ offer.expirationDate }}
             </p>
 
-            <div class="flex items-center gap-2 pt-1">
-              <NuxtLink
-                :to="`/jobs/${offer.id}`"
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <button
+                type="button"
                 class="ui-btn-secondary h-9 flex-1 text-xs"
+                @click="openOfferDetail(offer.id)"
               >
-                Ver
-              </NuxtLink>
+                <Eye class="size-3.5" :stroke-width="1.8" />
+                Detalles
+              </button>
               <button
                 type="button"
                 class="ui-btn-secondary h-9 flex-1 text-xs"
@@ -193,6 +197,15 @@
       :loading="companyDetailLoading"
       :company="companyDetail"
       @close="companyDetailModalOpen = false"
+    />
+
+    <StaffJobOfferDetailModal
+      :open="offerDetailModalOpen"
+      :loading="offerDetailLoading"
+      :offer="offerDetail"
+      :skills="offerSkills"
+      :languages="offerLanguages"
+      @close="offerDetailModalOpen = false"
     />
 
     <MoleculesBaseModal
@@ -265,13 +278,13 @@
                 </p>
               </div>
 
-              <NuxtLink
-                :to="`/jobs/${sim.id}`"
-                target="_blank"
+              <button
+                type="button"
                 class="ui-btn-secondary h-7 shrink-0 px-2.5 text-[11px]"
+                @click="openOfferDetail(sim.id)"
               >
                 Ver
-              </NuxtLink>
+              </button>
             </div>
           </div>
         </div>
@@ -356,7 +369,7 @@
 </template>
 
 <script setup lang="ts">
-import { AlertTriangle, Building2, History } from "lucide-vue-next";
+import { AlertTriangle, Building2, Eye, History } from "lucide-vue-next";
 import { useToast } from "vue-toastification";
 
 definePageMeta({
@@ -373,11 +386,15 @@ const staffStore = useStaffStore();
 const {
   staffOffers,
   staffPaginated,
+  offerDetail,
+  offerSkills,
+  offerLanguages,
   similarOffers,
   approvalLogs,
   logsPagination,
   loading,
   subLoading,
+  detailLoading: offerDetailLoading,
   similarLoading,
 } = storeToRefs(jobOfferStore);
 const { companyDetail, detailLoading: companyDetailLoading } =
@@ -392,6 +409,7 @@ const reviewComment = ref("");
 const similarThreshold = ref(0.92);
 const logsModalOpen = ref(false);
 const companyDetailModalOpen = ref(false);
+const offerDetailModalOpen = ref(false);
 
 const thresholdOptions: DropdownOption[] = [
   { id: 0.85, label: "Similitud ≥ 85%" },
@@ -501,6 +519,21 @@ const handleSubmitReview = async () => {
     await jobOfferStore.getStaffJobOffers();
   } else {
     toast.error(result.getError?.msg || "No se pudo registrar la revisión.");
+  }
+};
+
+const openOfferDetail = async (offerId: number) => {
+  if (!offerId) return;
+  offerDetailModalOpen.value = true;
+  const [detailRes] = await Promise.all([
+    jobOfferStore.getOfferDetailById(offerId),
+    jobOfferStore.getOfferSkills(offerId),
+    jobOfferStore.getOfferLanguages(offerId),
+  ]);
+  if (!detailRes.isSuccess) {
+    toast.error(
+      detailRes.getError?.msg || "No se pudo cargar el detalle de la vacante.",
+    );
   }
 };
 
