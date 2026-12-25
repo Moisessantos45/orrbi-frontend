@@ -131,6 +131,24 @@ export const useAuthStore = defineStore("auth", () => {
       currentRoleName.value === "graduate",
   );
 
+  const defaultHomeRoute = computed(() => {
+    const incomplete =
+      authData.value.fullProfile === false && profileType.value !== "staff";
+    if (incomplete) return "/profile";
+
+    const role = currentRoleName.value;
+    if (role === "student" || role === "graduate" || role === "external") {
+      return "/feed";
+    }
+    if (role === "company") {
+      return "/company/analytics";
+    }
+    if (role === "admin" || role === "manager" || role === "coordinator") {
+      return "/staff/analytics";
+    }
+    return "/profile";
+  });
+
   const getPublicRoles = async () => {
     return await execRoles(() => apiPublic.get("/auth/roles/public"), {
       mapper(res) {
@@ -595,6 +613,7 @@ export const useAuthStore = defineStore("auth", () => {
     currentRoleName,
     profileType,
     isAcademicRequired,
+    defaultHomeRoute,
     loading,
     rolesLoading,
     accountNotVerified,

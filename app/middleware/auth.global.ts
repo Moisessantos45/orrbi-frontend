@@ -48,11 +48,11 @@ export default defineNuxtRouteMiddleware(async (to) => {
     allowedRoles.length > 0 &&
     !allowedRoles.includes(authStore.currentRoleName)
   ) {
-    return navigateTo("/profile");
+    return navigateTo(authStore.defaultHomeRoute);
   }
 
   const isAuthOnlyPage = path === "/login" || path === "/register";
   if (isAuthOnlyPage) {
-    return navigateTo("/profile");
+    return navigateTo(authStore.defaultHomeRoute);
   }
 });

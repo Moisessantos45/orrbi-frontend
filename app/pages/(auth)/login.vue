@@ -177,9 +177,12 @@ const handleSubmit = async () => {
   }
 
   await authStore.getSession();
+  if (authStore.publicRoles.length === 0) {
+    await authStore.getPublicRoles();
+  }
   toast.success("Inicio de sesión exitoso.");
 
-  navigateTo("/profile");
+  navigateTo(authStore.defaultHomeRoute);
 };
 
 const handleVerifyTwoFactor = async () => {
@@ -199,9 +202,12 @@ const handleVerifyTwoFactor = async () => {
   }
 
   await authStore.getSession();
+  if (authStore.publicRoles.length === 0) {
+    await authStore.getPublicRoles();
+  }
   toast.success("Verificación completada. Bienvenido.");
 
-  navigateTo("/profile");
+  navigateTo(authStore.defaultHomeRoute);
 };
 
 const cancelTwoFactor = () => {
