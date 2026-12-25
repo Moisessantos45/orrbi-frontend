@@ -1,23 +1,19 @@
 <template>
   <div class="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
     <div class="mb-6">
-      <NuxtLink
-        to="/jobs"
-        class="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-primary hover:text-brand-accent"
-      >
+      <button @click="goBack"
+        class="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-primary hover:text-brand-accent">
         <ArrowLeft class="size-3.5" :stroke-width="2" />
         Volver a vacantes
-      </NuxtLink>
+      </button>
     </div>
 
     <div v-if="loading" class="py-16 text-center text-sm text-ink-muted">
       Cargando detalle de la vacante...
     </div>
 
-    <div
-      v-else-if="!currentOffer.id"
-      class="rounded-3xl border border-border bg-surface p-12 text-center text-sm text-ink-muted"
-    >
+    <div v-else-if="!currentOffer.id"
+      class="rounded-3xl border border-border bg-surface p-12 text-center text-sm text-ink-muted">
       No se encontró la vacante solicitada.
     </div>
 
@@ -25,14 +21,9 @@
       <div class="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-6">
         <div class="flex items-center gap-4">
           <div
-            class="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-border bg-canvas text-sm font-bold text-brand-primary"
-          >
-            <img
-              v-if="currentOffer.company.logoUrl"
-              :src="currentOffer.company.logoUrl"
-              :alt="currentOffer.company.commercialName"
-              class="size-full object-cover"
-            />
+            class="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-border bg-canvas text-sm font-bold text-brand-primary">
+            <img v-if="currentOffer.company.logoUrl" :src="currentOffer.company.logoUrl"
+              :alt="currentOffer.company.commercialName" class="size-full object-cover" />
             <span v-else>
               {{ currentOffer.company.commercialName.slice(0, 2).toUpperCase() }}
             </span>
@@ -48,31 +39,18 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <button
-            v-if="authenticated && profileType === 'candidate'"
-            type="button"
-            class="ui-btn-secondary h-10 px-4 text-xs"
-            :disabled="actionLoading"
-            @click="handleSaveOffer"
-          >
+          <button v-if="authenticated && profileType === 'candidate'" type="button"
+            class="ui-btn-secondary h-10 px-4 text-xs" :disabled="actionLoading" @click="handleSaveOffer">
             <Bookmark class="size-4 text-brand-primary" :stroke-width="2" />
             Guardar
           </button>
 
-          <button
-            v-if="authenticated && profileType === 'candidate'"
-            type="button"
-            class="ui-btn-primary h-10 px-5 text-xs"
-            @click="applyModalOpen = true"
-          >
+          <button v-if="authenticated && profileType === 'candidate'" type="button"
+            class="ui-btn-primary h-10 px-5 text-xs" @click="applyModalOpen = true">
             Postularme
           </button>
 
-          <NuxtLink
-            v-if="!authenticated"
-            to="/login"
-            class="ui-btn-primary h-10 px-5 text-xs"
-          >
+          <NuxtLink v-if="!authenticated" to="/login" class="ui-btn-primary h-10 px-5 text-xs">
             Inicia sesión para postularte
           </NuxtLink>
         </div>
@@ -129,16 +107,11 @@
       <div v-if="offerSkills.length > 0" class="space-y-2.5">
         <h2 class="text-sm font-bold text-ink">Habilidades</h2>
         <div class="flex flex-wrap gap-2">
-          <span
-            v-for="skill in offerSkills"
-            :key="skill.id"
-            class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium"
-            :class="
-              skill.isMandatory
+          <span v-for="skill in offerSkills" :key="skill.id"
+            class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium" :class="skill.isMandatory
                 ? 'border-brand-primary/30 bg-accent-soft text-brand-primary'
                 : 'border-border bg-canvas text-ink-secondary'
-            "
-          >
+              ">
             <span>{{ skill.skillName }}</span>
             <span class="text-[10px]">
               ({{ skill.isMandatory ? "Obligatoria" : "Deseable" }})
@@ -150,36 +123,22 @@
       <div v-if="offerLanguages.length > 0" class="space-y-2.5">
         <h2 class="text-sm font-bold text-ink">Idiomas requeridos</h2>
         <div class="flex flex-wrap gap-2">
-          <span
-            v-for="lang in offerLanguages"
-            :key="lang.id"
-            class="rounded-full border border-border bg-canvas px-3 py-1 text-xs font-medium text-ink"
-          >
+          <span v-for="lang in offerLanguages" :key="lang.id"
+            class="rounded-full border border-border bg-canvas px-3 py-1 text-xs font-medium text-ink">
             {{ lang.languageName }} · Mínimo {{ lang.minLevel }}
           </span>
         </div>
       </div>
 
-      <div
-        v-if="currentOffer.latitude !== null && currentOffer.longitude !== null"
-        class="space-y-2.5"
-      >
+      <div v-if="currentOffer.latitude !== null && currentOffer.longitude !== null" class="space-y-2.5">
         <h2 class="text-sm font-bold text-ink">Ubicación</h2>
-        <MoleculesLocationMapPicker
-          :latitude="currentOffer.latitude"
-          :longitude="currentOffer.longitude"
-          :readonly="true"
-          height="260px"
-        />
+        <MoleculesLocationMapPicker :latitude="currentOffer.latitude" :longitude="currentOffer.longitude"
+          :readonly="true" height="260px" />
       </div>
     </article>
 
-    <PostulationApplyModal
-      :open="applyModalOpen"
-      :job-offer-id="currentOffer.id ?? 0"
-      :job-title="currentOffer.title"
-      @close="applyModalOpen = false"
-    />
+    <PostulationApplyModal :open="applyModalOpen" :job-offer-id="currentOffer.id ?? 0" :job-title="currentOffer.title"
+      @close="applyModalOpen = false" />
   </div>
 </template>
 
@@ -192,6 +151,7 @@ definePageMeta({
 });
 
 const route = useRoute();
+const router = useRouter()
 const toast = useToast();
 const authStore = useAuthStore();
 const jobOfferStore = useJobOfferStore();
@@ -203,6 +163,14 @@ const { currentOffer, offerSkills, offerLanguages, loading } =
 const { actionLoading } = storeToRefs(matchStore);
 
 const applyModalOpen = ref(false);
+
+const goBack = () => {
+  if (typeof window !== 'undefined' && window.history.length > 1) {
+    router.back()
+  } else {
+    router.push("/jobs")
+  }
+}
 
 const salaryLabel = computed(() => {
   const o = currentOffer.value;
