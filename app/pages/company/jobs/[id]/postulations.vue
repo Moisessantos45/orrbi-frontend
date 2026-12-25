@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-6">
+  <div class="space-y-5">
     <div class="flex flex-wrap items-center justify-between gap-4">
       <div class="flex items-center gap-3">
         <NuxtLink
@@ -11,17 +11,49 @@
         </NuxtLink>
         <div>
           <h2 class="text-xl font-bold tracking-tight text-ink">
-            Postulantes
+            Talento y Postulantes
           </h2>
           <p class="mt-0.5 text-xs text-ink-muted">
             {{ currentOffer.title || `Vacante #${jobOfferId}` }}
           </p>
         </div>
       </div>
+
+      <div class="inline-flex rounded-xl border border-border bg-surface p-1">
+        <button
+          type="button"
+          class="inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold transition-colors"
+          :class="
+            activeTab === 'applicants'
+              ? 'bg-brand-primary text-white shadow-ui-xs'
+              : 'text-ink-secondary hover:text-ink'
+          "
+          @click="switchTab('applicants')"
+        >
+          <Users class="size-3.5" :stroke-width="2" />
+          <span>Postulantes</span>
+        </button>
+        <button
+          type="button"
+          class="inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold transition-colors"
+          :class="
+            activeTab === 'suggested'
+              ? 'bg-brand-primary text-white shadow-ui-xs'
+              : 'text-ink-secondary hover:text-ink'
+          "
+          @click="switchTab('suggested')"
+        >
+          <Sparkles class="size-3.5" :stroke-width="2" />
+          <span>Candidatos sugeridos</span>
+        </button>
+      </div>
     </div>
 
-    <div class="ui-workspace-card space-y-4 p-5">
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-end">
+    <div
+      v-if="activeTab === 'applicants'"
+      class="ui-workspace-card space-y-4 p-5"
+    >
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-end">
         <MoleculesInputField
           id="searchApplicants"
           v-model="offerPaginated.search"
@@ -41,6 +73,17 @@
             @change="changePage(1)"
           />
         </div>
+
+        <div>
+          <AtomsLabelAtom id="sortApplicants" label="Ordenar por" />
+          <AtomsDynamicDropdown
+            v-model="offerPaginated.sort"
+            :options="sortOptions"
+            default-label="Más recientes"
+            rounded-class="rounded-xl"
+            @change="changePage(1)"
+          />
+        </div>
       </div>
 
       <div v-if="loading" class="py-10 text-center text-xs text-ink-muted">
@@ -55,12 +98,14 @@
       </div>
 
       <div v-else class="space-y-3">
-        <div class="hidden max-h-[calc(100vh-21rem)] overflow-y-auto md:block">
+        <div
+          class="hidden min-h-[22rem] max-h-[max(22rem,calc(100vh-20rem))] overflow-y-auto md:block"
+        >
           <table class="w-full text-left text-xs">
             <thead class="sticky top-0 z-10 bg-surface">
               <tr class="border-b border-border text-[11px] uppercase tracking-wider text-ink-muted">
                 <th class="px-3 py-3 font-semibold">Candidato</th>
-                <th class="px-3 py-3 font-semibold">Tipo</th>
+                <th class="px-3 py-3 font-semibold">Afinidad</th>
                 <th class="px-3 py-3 font-semibold">CV / Carta</th>
                 <th class="px-3 py-3 font-semibold">Estatus / Rating</th>
                 <th class="px-3 py-3 text-right font-semibold">Acciones</th>
@@ -76,10 +121,36 @@
                   <p class="font-semibold text-ink">
                     {{ `${item.firstName} ${item.lastName}`.trim() || "Sin nombre" }}
                   </p>
-                  <p class="text-[11px] text-ink-muted">{{ item.email }}</p>
+                  <p class="text-[11px] text-ink-muted">
+                    {{ item.email }} ·
+                    <span class="capitalize">{{ item.candidateType }}</span>
+                  </p>
                 </td>
-                <td class="px-3 py-3 capitalize text-ink-secondary">
-                  {{ item.candidateType }}
+                <td class="px-3 py-3">
+                  <div class="space-y-1">
+                    <div class="flex items-center gap-2">
+                      <span
+                        class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold"
+                        :class="matchBadgeClass(item.matchScore)"
+                      >
+                        {{ scoreToPercent(item.matchScore) }}% match
+                      </span>
+                      <span
+                        v-if="item.mandatorySkillsTotal > 0"
+                        class="text-[11px] font-medium text-ink-secondary"
+                      >
+                        {{ item.mandatorySkillsMatched }}/{{
+                          item.mandatorySkillsTotal
+                        }}
+                        oblig.
+                      </span>
+                    </div>
+                    <p class="text-[10px] text-ink-muted">
+                      Perfil {{ scoreToPercent(item.vectorScore) }}% · Skills
+                      {{ scoreToPercent(item.skillsScore) }}% · Idiomas
+                      {{ scoreToPercent(item.languageScore) }}%
+                    </p>
+                  </div>
                 </td>
                 <td class="px-3 py-3">
                   <div class="flex flex-col gap-1">
@@ -136,7 +207,9 @@
           </table>
         </div>
 
-        <div class="grid max-h-[calc(100vh-21rem)] grid-cols-1 gap-3 overflow-y-auto md:hidden">
+        <div
+          class="grid max-h-[calc(100vh-21rem)] grid-cols-1 gap-3 overflow-y-auto md:hidden"
+        >
           <div
             v-for="item in offerPostulations"
             :key="item.id"
@@ -154,6 +227,22 @@
                 :class="statusBadgeClass(item.statusName)"
               >
                 {{ item.statusName }}
+              </span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 text-[11px]">
+              <span
+                class="rounded-full border px-2.5 py-0.5 font-bold"
+                :class="matchBadgeClass(item.matchScore)"
+              >
+                {{ scoreToPercent(item.matchScore) }}% match
+              </span>
+              <span
+                v-if="item.mandatorySkillsTotal > 0"
+                class="text-ink-secondary"
+              >
+                {{ item.mandatorySkillsMatched }}/{{ item.mandatorySkillsTotal }}
+                skills obligatorias
               </span>
             </div>
 
@@ -190,6 +279,167 @@
         :page="offerPaginated.page"
         :total-pages="offerPaginated.totalPages"
         :change-page="changePage"
+      />
+    </div>
+
+    <div v-else class="ui-workspace-card space-y-4 p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm font-bold text-ink">
+            Talento compatible que aún no se ha postulado
+          </h3>
+          <p class="text-xs text-ink-muted">
+            Ordenados por afinidad híbrida (perfil, habilidades e idiomas). Los datos de contacto privados permanecen protegidos hasta la postulación.
+          </p>
+        </div>
+      </div>
+
+      <div
+        v-if="suggestedLoading"
+        class="py-10 text-center text-xs text-ink-muted"
+      >
+        Calculando candidatos sugeridos...
+      </div>
+
+      <div
+        v-else-if="suggestedCandidates.length === 0"
+        class="rounded-2xl border border-border bg-canvas py-10 text-center text-xs text-ink-muted"
+      >
+        No hay candidatos sugeridos disponibles para esta vacante en este momento.
+      </div>
+
+      <div
+        v-else
+        class="grid max-h-[max(24rem,calc(100vh-19rem))] grid-cols-1 gap-4 overflow-y-auto pr-1 lg:grid-cols-2"
+      >
+        <div
+          v-for="cand in suggestedCandidates"
+          :key="cand.authId"
+          class="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-canvas p-4"
+        >
+          <div class="space-y-3">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-surface text-xs font-bold text-brand-primary">
+                  <img
+                    v-if="cand.avatarUrl"
+                    :src="cand.avatarUrl"
+                    :alt="`${cand.firstName} ${cand.lastName}`"
+                    class="size-full object-cover"
+                  />
+                  <span v-else>{{ candidateInitials(cand) }}</span>
+                </div>
+                <div class="min-w-0">
+                  <p class="truncate text-sm font-bold text-ink">
+                    {{ `${cand.firstName} ${cand.lastName}`.trim() || "Candidato" }}
+                  </p>
+                  <p class="truncate text-[11px] capitalize text-ink-muted">
+                    {{ cand.candidateType }}
+                    <span v-if="cand.careerName"> · {{ cand.careerName }}</span>
+                  </p>
+                  <p
+                    v-if="cand.facultyName || cand.semester || cand.graduationYear"
+                    class="truncate text-[11px] text-ink-muted"
+                  >
+                    {{ academicSummary(cand) }}
+                  </p>
+                </div>
+              </div>
+
+              <span
+                class="shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-bold"
+                :class="matchBadgeClass(cand.matchScore)"
+              >
+                {{ scoreToPercent(cand.matchScore) }}%
+              </span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 rounded-xl border border-border bg-surface p-2.5 text-center text-[11px]">
+              <div>
+                <p class="text-ink-muted">Perfil</p>
+                <p class="font-bold text-ink">
+                  {{ scoreToPercent(cand.vectorScore) }}%
+                </p>
+              </div>
+              <div>
+                <p class="text-ink-muted">Skills</p>
+                <p class="font-bold text-ink">
+                  {{ scoreToPercent(cand.skillsScore) }}%
+                </p>
+              </div>
+              <div>
+                <p class="text-ink-muted">Idiomas</p>
+                <p class="font-bold text-ink">
+                  {{ scoreToPercent(cand.languageScore) }}%
+                </p>
+              </div>
+            </div>
+
+            <p
+              v-if="cand.description"
+              class="line-clamp-2 text-xs leading-relaxed text-ink-secondary"
+            >
+              {{ cand.description }}
+            </p>
+
+            <div v-if="cand.matchedSkills.length > 0" class="space-y-1.5">
+              <p class="text-[11px] font-semibold text-ink-muted">
+                Habilidades coincidentes
+                <span v-if="cand.mandatorySkillsTotal > 0">
+                  ({{ cand.mandatorySkillsMatched }}/{{
+                    cand.mandatorySkillsTotal
+                  }}
+                  obligatorias)
+                </span>
+              </p>
+              <div class="flex flex-wrap gap-1.5">
+                <span
+                  v-for="skill in cand.matchedSkills"
+                  :key="skill"
+                  class="rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-brand-primary"
+                >
+                  {{ skill }}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+            <a
+              v-if="cand.curriculumVitaeUrl"
+              :href="cand.curriculumVitaeUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="ui-btn-primary h-8 flex-1 px-3 text-xs"
+            >
+              <FileText class="size-3.5" :stroke-width="2" />
+              Ver CV (PDF)
+            </a>
+            <a
+              v-if="cand.linkedinUrl"
+              :href="cand.linkedinUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="ui-btn-secondary h-8 flex-1 px-3 text-xs"
+            >
+              <ExternalLink class="size-3.5" :stroke-width="2" />
+              LinkedIn
+            </a>
+            <span
+              v-if="!cand.curriculumVitaeUrl && !cand.linkedinUrl"
+              class="text-[11px] text-ink-muted"
+            >
+              Sin CV ni enlace público disponible
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <MoleculesPageNavigator
+        :total="suggestedPaginated.total"
+        :page="suggestedPaginated.page"
+        :total-pages="suggestedPaginated.totalPages"
+        :change-page="changeSuggestedPage"
       />
     </div>
 
@@ -252,7 +502,7 @@
 </template>
 
 <script setup lang="ts">
-import { ArrowLeft, FileText } from "lucide-vue-next";
+import { ArrowLeft, ExternalLink, FileText, Sparkles, Users } from "lucide-vue-next";
 import { useToast } from "vue-toastification";
 
 definePageMeta({
@@ -266,12 +516,16 @@ const router = useRouter();
 const toast = useToast();
 const jobOfferStore = useJobOfferStore();
 const postulationStore = usePostulationStore();
+const matchStore = useMatchStore();
 
 const { currentOffer } = storeToRefs(jobOfferStore);
 const { offerPostulations, offerPaginated, loading, actionLoading } =
   storeToRefs(postulationStore);
+const { suggestedCandidates, suggestedPaginated, suggestedLoading } =
+  storeToRefs(matchStore);
 
 const jobOfferId = computed(() => Number(route.params.id) || 0);
+const activeTab = ref<"applicants" | "suggested">("applicants");
 let searchTimer: ReturnType<typeof setTimeout>;
 
 const selectedItem = ref<JobOfferPostulationItem | null>(null);
@@ -296,6 +550,11 @@ const statusFilterOptions: DropdownOption[] = [
   { id: 4, label: "Aceptada" },
   { id: 5, label: "Rechazada" },
   { id: 6, label: "Retirada" },
+];
+
+const sortOptions: DropdownOption[] = [
+  { id: "recent", label: "Más recientes" },
+  { id: "match", label: "Mayor afinidad" },
 ];
 
 const reviewStatusOptions: DropdownOption[] = [
@@ -328,6 +587,43 @@ const statusBadgeClass = (statusName: string) => {
   return "border-tag-red-border bg-tag-red-bg text-tag-red-fg";
 };
 
+const matchBadgeClass = (score: number) => {
+  const pct = scoreToPercent(score);
+  if (pct >= 75) {
+    return "border-tag-emerald-border bg-tag-emerald-bg text-tag-emerald-fg";
+  }
+  if (pct >= 50) {
+    return "border-tag-sky-border bg-tag-sky-bg text-tag-sky-fg";
+  }
+  return "border-tag-yellow-border bg-tag-yellow-bg text-tag-yellow-fg";
+};
+
+const candidateInitials = (cand: SuggestedCandidateItem) => {
+  const full = `${cand.firstName} ${cand.lastName}`.trim();
+  if (!full) return "C";
+  return full
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+};
+
+const academicSummary = (cand: SuggestedCandidateItem) => {
+  const parts: string[] = [];
+  if (cand.facultyName) parts.push(cand.facultyName);
+  if (cand.semester) parts.push(`${cand.semester}° semestre`);
+  if (cand.graduationYear) parts.push(`Egreso ${cand.graduationYear}`);
+  return parts.join(" · ");
+};
+
+const switchTab = async (tab: "applicants" | "suggested") => {
+  activeTab.value = tab;
+  if (tab === "suggested" && jobOfferId.value) {
+    await matchStore.getSuggestedCandidates(jobOfferId.value);
+  }
+};
+
 const changePage = (newPage: number) => {
   if (loading.value || !jobOfferId.value) return;
   if (newPage < 1) return;
@@ -335,6 +631,15 @@ const changePage = (newPage: number) => {
 
   offerPaginated.value.page = newPage;
   postulationStore.getJobOfferPostulations(jobOfferId.value);
+};
+
+const changeSuggestedPage = (newPage: number) => {
+  if (suggestedLoading.value || !jobOfferId.value) return;
+  if (newPage < 1) return;
+  if (newPage > suggestedPaginated.value.totalPages && newPage !== 1) return;
+
+  suggestedPaginated.value.page = newPage;
+  matchStore.getSuggestedCandidates(jobOfferId.value);
 };
 
 const onSearchInput = () => {
@@ -349,15 +654,21 @@ const onSearchInput = () => {
 
 watch(
   () => ({
+    tab: activeTab.value,
     search: offerPaginated.value.search,
     statusId: offerPaginated.value.statusId,
+    sort: offerPaginated.value.sort,
     page: offerPaginated.value.page,
+    suggestedPage: suggestedPaginated.value.page,
   }),
   (val) => {
     const query: Record<string, string | number> = {};
+    if (val.tab === "suggested") query.tab = "suggested";
     if (val.search) query.search = val.search;
     if (val.statusId) query.statusId = val.statusId;
+    if (val.sort && val.sort !== "recent") query.sort = val.sort;
     if (val.page > 1) query.page = val.page;
+    if (val.suggestedPage > 1) query.suggestedPage = val.suggestedPage;
     router.replace({ query });
   },
   { deep: true },
@@ -405,16 +716,28 @@ const handleSubmitReview = async () => {
 
 onMounted(async () => {
   if (!jobOfferId.value) return;
+  activeTab.value = route.query.tab === "suggested" ? "suggested" : "applicants";
   offerPaginated.value.search =
     typeof route.query.search === "string" ? route.query.search : "";
   offerPaginated.value.statusId = route.query.statusId
     ? Number(route.query.statusId)
     : 0;
+  offerPaginated.value.sort =
+    route.query.sort === "match" ? "match" : "recent";
   offerPaginated.value.page = route.query.page ? Number(route.query.page) : 1;
+  suggestedPaginated.value.page = route.query.suggestedPage
+    ? Number(route.query.suggestedPage)
+    : 1;
 
-  await Promise.allSettled([
+  const requests: Promise<unknown>[] = [
     jobOfferStore.getJobOfferById(jobOfferId.value),
     postulationStore.getJobOfferPostulations(jobOfferId.value),
-  ]);
+  ];
+
+  if (activeTab.value === "suggested") {
+    requests.push(matchStore.getSuggestedCandidates(jobOfferId.value));
+  }
+
+  await Promise.allSettled(requests);
 });
 </script>

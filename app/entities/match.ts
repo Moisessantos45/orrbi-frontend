@@ -45,6 +45,28 @@ interface SavedJobOfferItem {
   savedAt: string;
 }
 
+interface SuggestedCandidateItem {
+  authId: number;
+  firstName: string;
+  lastName: string;
+  candidateType: string;
+  description: string;
+  linkedinUrl: string;
+  avatarUrl: string;
+  curriculumVitaeUrl: string;
+  careerName: string;
+  facultyName: string;
+  semester: number | null;
+  graduationYear: number | null;
+  matchedSkills: string[];
+  vectorScore: number;
+  skillsScore: number;
+  languageScore: number;
+  matchScore: number;
+  mandatorySkillsMatched: number;
+  mandatorySkillsTotal: number;
+}
+
 interface MatchFeedPagination extends Pagination {
   lat: number | null;
   lng: number | null;
@@ -64,4 +86,5 @@ export type {
   MatchFeedPagination,
   MatchInteractionAction,
   SavedJobOfferItem,
+  SuggestedCandidateItem,
 };

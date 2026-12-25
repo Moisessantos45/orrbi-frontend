@@ -31,15 +31,24 @@ interface JobOfferPostulationItem {
   acceptedAt: string;
   rejectedAt: string;
   createdAt: string;
+  vectorScore: number;
+  skillsScore: number;
+  languageScore: number;
+  matchScore: number;
+  mandatorySkillsMatched: number;
+  mandatorySkillsTotal: number;
 }
 
 interface CandidatePostulationPagination extends Pagination {
   statusId: number;
 }
 
+type PostulationSort = "recent" | "match";
+
 interface JobOfferPostulationPagination extends Pagination {
   statusId: number;
   search: string;
+  sort: PostulationSort;
 }
 
 const initialCandidatePostulationPagination: CandidatePostulationPagination = {
@@ -51,6 +60,7 @@ const initialJobOfferPostulationPagination: JobOfferPostulationPagination = {
   ...initialPaginationState,
   statusId: 0,
   search: "",
+  sort: "recent",
 };
 
 export {
@@ -62,4 +72,5 @@ export type {
   CandidatePostulationPagination,
   JobOfferPostulationItem,
   JobOfferPostulationPagination,
+  PostulationSort,
 };

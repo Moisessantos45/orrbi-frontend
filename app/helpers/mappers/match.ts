@@ -54,4 +54,49 @@ const mapperSavedJobOfferItem = (
   };
 };
 
-export { mapperMatchFeedItem, mapperSavedJobOfferItem, scoreToPercent };
+const mapperSuggestedCandidateItem = (
+  data: Record<string, unknown>,
+): SuggestedCandidateItem => {
+  const rawSkills = Array.isArray(data.matched_skills)
+    ? data.matched_skills
+    : [];
+  const matchedSkills = rawSkills
+    .map((entry) => {
+      if (typeof entry === "string") return entry.trim();
+      if (entry && typeof entry === "object") {
+        const obj = entry as Record<string, unknown>;
+        return getString(obj.skill_name || obj.name);
+      }
+      return "";
+    })
+    .filter(Boolean);
+
+  return {
+    authId: getNumber(data.auth_id),
+    firstName: getString(data.first_name),
+    lastName: getString(data.last_name),
+    candidateType: getString(data.candidate_type),
+    description: getString(data.description),
+    linkedinUrl: getString(data.linkedin_url),
+    avatarUrl: getString(data.avatar_url),
+    curriculumVitaeUrl: getString(data.curriculum_vitae_url),
+    careerName: getString(data.career_name),
+    facultyName: getString(data.faculty_name),
+    semester: getNullableNumber(data.semester),
+    graduationYear: getNullableNumber(data.graduation_year),
+    matchedSkills,
+    vectorScore: getNumber(data.vector_score),
+    skillsScore: getNumber(data.skills_score),
+    languageScore: getNumber(data.language_score),
+    matchScore: getNumber(data.match_score),
+    mandatorySkillsMatched: getNumber(data.mandatory_skills_matched),
+    mandatorySkillsTotal: getNumber(data.mandatory_skills_total),
+  };
+};
+
+export {
+  mapperMatchFeedItem,
+  mapperSavedJobOfferItem,
+  mapperSuggestedCandidateItem,
+  scoreToPercent,
+};

@@ -83,6 +83,7 @@ export const usePostulationStore = defineStore("postulation", () => {
     const params: Record<string, unknown> = {
       page: offerPaginated.page,
       page_size: offerPaginated.pageSize,
+      sort: offerPaginated.sort || "recent",
     };
     if (offerPaginated.statusId) params.status_id = offerPaginated.statusId;
     if (offerPaginated.search.trim()) params.search = offerPaginated.search.trim();

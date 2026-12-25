@@ -1,6 +1,7 @@
 export const useMatchStore = defineStore("match", () => {
   const { exec, loading } = useApiResult();
   const { exec: execAction, loading: actionLoading } = useApiResult();
+  const { exec: execSuggested, loading: suggestedLoading } = useApiResult();
 
   const feed = ref<MatchFeedItem[]>([]);
   const feedPaginated = reactive<MatchFeedPagination>(
@@ -10,12 +11,18 @@ export const useMatchStore = defineStore("match", () => {
   const savedPaginated = reactive<Pagination>(
     structuredClone(initialPaginationState),
   );
+  const suggestedCandidates = ref<SuggestedCandidateItem[]>([]);
+  const suggestedPaginated = reactive<Pagination>(
+    structuredClone(initialPaginationState),
+  );
 
   const resetState = () => {
     feed.value = [];
     Object.assign(feedPaginated, structuredClone(initialMatchFeedPagination));
     saved.value = [];
     Object.assign(savedPaginated, structuredClone(initialPaginationState));
+    suggestedCandidates.value = [];
+    Object.assign(suggestedPaginated, structuredClone(initialPaginationState));
   };
 
   const getFeed = async () => {
@@ -100,16 +107,51 @@ export const useMatchStore = defineStore("match", () => {
     return result;
   };
 
+  const getSuggestedCandidates = async (jobOfferId: number) => {
+    const params = {
+      page: suggestedPaginated.page,
+      page_size: suggestedPaginated.pageSize,
+    };
+
+    return await execSuggested(
+      () =>
+        apiAuth.get(`/job-offers/${jobOfferId}/suggested-candidates`, {
+          params,
+        }),
+      {
+        mapper(res) {
+          const list = Array.isArray(res.data?.data) ? res.data.data : [];
+          const meta = res.data?.paginate
+            ? mapperPagination(res.data.paginate)
+            : structuredClone(initialPaginationState);
+          return {
+            items: list.map(mapperSuggestedCandidateItem),
+            meta,
+          };
+        },
+        onSuccess: ({ items, meta }) => {
+          suggestedCandidates.value = items;
+          Object.assign(suggestedPaginated, meta);
+        },
+        onError: (_) => {},
+      },
+    );
+  };
+
   return {
     feed,
     feedPaginated,
     saved,
     savedPaginated,
+    suggestedCandidates,
+    suggestedPaginated,
     loading,
     actionLoading,
+    suggestedLoading,
     resetState,
     getFeed,
     getSaved,
     registerInteraction,
+    getSuggestedCandidates,
   };
 });

@@ -38,6 +38,12 @@ const mapperJobOfferPostulation = (
     acceptedAt: getString(data.accepted_at),
     rejectedAt: getString(data.rejected_at),
     createdAt: getString(data.created_at),
+    vectorScore: getNumber(data.vector_score),
+    skillsScore: getNumber(data.skills_score),
+    languageScore: getNumber(data.language_score),
+    matchScore: getNumber(data.match_score),
+    mandatorySkillsMatched: getNumber(data.mandatory_skills_matched),
+    mandatorySkillsTotal: getNumber(data.mandatory_skills_total),
   };
 };
 
