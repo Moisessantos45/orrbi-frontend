@@ -142,6 +142,13 @@
               >
                 {{ formatSalary(item) }}
               </span>
+              <span
+                v-if="item.isSaved"
+                class="inline-flex items-center gap-1 rounded-full border border-tag-sky-border bg-tag-sky-bg px-2.5 py-1 text-[11px] font-semibold text-tag-sky-fg"
+              >
+                <BookmarkCheck class="size-3" :stroke-width="2" />
+                Guardada
+              </span>
             </div>
 
             <div class="mt-4 grid grid-cols-4 gap-2 rounded-xl border border-border bg-surface p-2.5 text-center">
@@ -177,11 +184,25 @@
               <button
                 type="button"
                 class="ui-btn-secondary h-9 px-3 text-xs"
-                :disabled="actionLoading"
+                :class="
+                  item.isSaved
+                    ? 'border-tag-sky-border bg-tag-sky-bg text-tag-sky-fg'
+                    : ''
+                "
+                :disabled="actionLoading || item.isSaved"
                 @click="handleSave(item.id)"
               >
-                <Bookmark class="size-3.5 text-brand-primary" :stroke-width="2" />
-                Guardar
+                <BookmarkCheck
+                  v-if="item.isSaved"
+                  class="size-3.5"
+                  :stroke-width="2"
+                />
+                <Bookmark
+                  v-else
+                  class="size-3.5 text-brand-primary"
+                  :stroke-width="2"
+                />
+                {{ item.isSaved ? "Guardada" : "Guardar" }}
               </button>
               <button
                 type="button"
@@ -232,7 +253,14 @@
 </template>
 
 <script setup lang="ts">
-import { Bookmark, MapPin, Sparkles, ThumbsDown, X } from "lucide-vue-next";
+import {
+  Bookmark,
+  BookmarkCheck,
+  MapPin,
+  Sparkles,
+  ThumbsDown,
+  X,
+} from "lucide-vue-next";
 import { useToast } from "vue-toastification";
 
 definePageMeta({

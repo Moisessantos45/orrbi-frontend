@@ -95,6 +95,10 @@ export const useMatchStore = defineStore("match", () => {
         mapper: (res) =>
           res.data?.message ?? "Interacción registrada exitosamente.",
         onSuccess: () => {
+          if (action === "save") {
+            const target = feed.value.find((item) => item.id === jobOfferId);
+            if (target) target.isSaved = true;
+          }
           if (action === "dismiss") {
             feed.value = feed.value.filter((item) => item.id !== jobOfferId);
             saved.value = saved.value.filter((item) => item.id !== jobOfferId);

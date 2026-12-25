@@ -21,6 +21,7 @@ interface MatchFeedItem {
   longitude: number | null;
   publicationDate: string;
   expirationDate: string;
+  isSaved: boolean;
   vectorScore: number;
   skillsScore: number;
   languageScore: number;

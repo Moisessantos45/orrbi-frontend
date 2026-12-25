@@ -183,6 +183,22 @@
             >
               {{ offer.jobTypeName }}
             </span>
+            <span
+              v-if="offer.hasApplied"
+              class="inline-flex items-center gap-1 rounded-full border border-tag-emerald-border bg-tag-emerald-bg px-2.5 py-1 text-[11px] font-semibold capitalize text-tag-emerald-fg"
+            >
+              <CheckCircle2 class="size-3" :stroke-width="2" />
+              Postulado{{
+                offer.postulationStatus ? ` · ${offer.postulationStatus}` : ""
+              }}
+            </span>
+            <span
+              v-else-if="offer.isSaved"
+              class="inline-flex items-center gap-1 rounded-full border border-tag-sky-border bg-tag-sky-bg px-2.5 py-1 text-[11px] font-semibold text-tag-sky-fg"
+            >
+              <BookmarkCheck class="size-3" :stroke-width="2" />
+              Guardada
+            </span>
           </div>
         </div>
 
@@ -207,7 +223,7 @@
 </template>
 
 <script setup lang="ts">
-import { MapPin, X } from "lucide-vue-next";
+import { BookmarkCheck, CheckCircle2, MapPin, X } from "lucide-vue-next";
 import { useToast } from "vue-toastification";
 
 definePageMeta({

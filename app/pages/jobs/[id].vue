@@ -39,14 +39,41 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <button v-if="authenticated && profileType === 'candidate'" type="button"
-            class="ui-btn-secondary h-10 px-4 text-xs" :disabled="actionLoading" @click="handleSaveOffer">
-            <Bookmark class="size-4 text-brand-primary" :stroke-width="2" />
-            Guardar
+          <button
+            v-if="authenticated && profileType === 'candidate' && !currentOffer.hasApplied"
+            type="button"
+            class="ui-btn-secondary h-10 px-4 text-xs"
+            :class="
+              isOfferSaved
+                ? 'border-tag-sky-border bg-tag-sky-bg text-tag-sky-fg'
+                : ''
+            "
+            :disabled="actionLoading || isOfferSaved"
+            @click="handleSaveOffer"
+          >
+            <BookmarkCheck v-if="isOfferSaved" class="size-4" :stroke-width="2" />
+            <Bookmark v-else class="size-4 text-brand-primary" :stroke-width="2" />
+            {{ isOfferSaved ? "Guardada" : "Guardar" }}
           </button>
 
-          <button v-if="authenticated && profileType === 'candidate'" type="button"
-            class="ui-btn-primary h-10 px-5 text-xs" @click="applyModalOpen = true">
+          <span
+            v-if="authenticated && profileType === 'candidate' && currentOffer.hasApplied"
+            class="inline-flex h-10 items-center gap-1.5 rounded-xl border border-tag-emerald-border bg-tag-emerald-bg px-4 text-xs font-semibold capitalize text-tag-emerald-fg"
+          >
+            <CheckCircle2 class="size-4" :stroke-width="2" />
+            Postulado{{
+              currentOffer.postulationStatus
+                ? ` · ${currentOffer.postulationStatus}`
+                : ""
+            }}
+          </span>
+
+          <button
+            v-else-if="authenticated && profileType === 'candidate'"
+            type="button"
+            class="ui-btn-primary h-10 px-5 text-xs"
+            @click="applyModalOpen = true"
+          >
             Postularme
           </button>
 
@@ -137,13 +164,23 @@
       </div>
     </article>
 
-    <PostulationApplyModal :open="applyModalOpen" :job-offer-id="currentOffer.id ?? 0" :job-title="currentOffer.title"
-      @close="applyModalOpen = false" />
+    <PostulationApplyModal
+      :open="applyModalOpen"
+      :job-offer-id="currentOffer.id ?? 0"
+      :job-title="currentOffer.title"
+      @close="applyModalOpen = false"
+      @applied="handleApplied"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ArrowLeft, Bookmark } from "lucide-vue-next";
+import {
+  ArrowLeft,
+  Bookmark,
+  BookmarkCheck,
+  CheckCircle2,
+} from "lucide-vue-next";
 import { useToast } from "vue-toastification";
 
 definePageMeta({
@@ -164,10 +201,12 @@ const { saved, actionLoading } = storeToRefs(matchStore);
 
 const applyModalOpen = ref(false);
 
-const isAlreadySaved = computed(() => {
+const isOfferSaved = computed(() => {
   const id = Number(route.params.id);
   return (
-    route.query.from === "saved" || saved.value.some((item) => item.id === id)
+    currentOffer.value.isSaved ||
+    route.query.from === "saved" ||
+    saved.value.some((item) => item.id === id)
   );
 });
 
@@ -192,15 +231,23 @@ const salaryLabel = computed(() => {
 });
 
 const handleSaveOffer = async () => {
-  if (!currentOffer.value.id) return;
+  if (!currentOffer.value.id || isOfferSaved.value) return;
   const res = await matchStore.registerInteraction(
     currentOffer.value.id,
     "save",
   );
   if (res.isSuccess) {
+    currentOffer.value.isSaved = true;
     toast.success("Vacante guardada.");
   } else {
     toast.error(res.getError?.msg || "No se pudo guardar la vacante.");
+  }
+};
+
+const handleApplied = () => {
+  currentOffer.value.hasApplied = true;
+  if (!currentOffer.value.postulationStatus) {
+    currentOffer.value.postulationStatus = "pendiente";
   }
 };
 
@@ -215,7 +262,8 @@ onMounted(async () => {
   if (
     authenticated.value &&
     profileType.value === "candidate" &&
-    !isAlreadySaved.value
+    !isOfferSaved.value &&
+    !currentOffer.value.hasApplied
   ) {
     matchStore.registerInteraction(id, "view");
   }

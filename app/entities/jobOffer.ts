@@ -80,6 +80,9 @@ interface JobOfferListItem {
   longitude: number | null;
   publicationDate: string;
   expirationDate: string;
+  isSaved: boolean;
+  hasApplied: boolean;
+  postulationStatus: string;
   createdAt: string;
 }
 
@@ -109,6 +112,9 @@ interface JobOfferDetail {
   benefits: string;
   publicationDate: string;
   expirationDate: string;
+  isSaved: boolean;
+  hasApplied: boolean;
+  postulationStatus: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -166,6 +172,9 @@ const initialJobOfferDetailState: JobOfferDetail = {
   benefits: "",
   publicationDate: "",
   expirationDate: "",
+  isSaved: false,
+  hasApplied: false,
+  postulationStatus: "",
   createdAt: "",
   updatedAt: "",
 };

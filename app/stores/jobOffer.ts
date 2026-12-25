@@ -31,6 +31,13 @@ export const useJobOfferStore = defineStore("jobOffer", () => {
     structuredClone(initialPaginationState),
   );
 
+  const getOptionalAuthClient = () => {
+    const authStore = useAuthStore();
+    return authStore.authenticated && authStore.getToken()
+      ? apiAuth
+      : apiPublic;
+  };
+
   const getPublicJobOffers = async () => {
     const params: Record<string, unknown> = {
       page: publicPaginated.page,
@@ -47,7 +54,8 @@ export const useJobOfferStore = defineStore("jobOffer", () => {
       params.radius_km = publicPaginated.radiusKm || 25;
     }
 
-    return await exec(() => apiPublic.get("/job-offers", { params }), {
+    const client = getOptionalAuthClient();
+    return await exec(() => client.get("/job-offers", { params }), {
       mapper(res) {
         const list = Array.isArray(res.data?.data) ? res.data.data : [];
         const meta = res.data?.paginate
@@ -67,7 +75,8 @@ export const useJobOfferStore = defineStore("jobOffer", () => {
   };
 
   const getJobOfferById = async (id: number) => {
-    return await exec(() => apiPublic.get(`/job-offers/${id}`), {
+    const client = getOptionalAuthClient();
+    return await exec(() => client.get(`/job-offers/${id}`), {
       mapper(res) {
         const extractedData = res.data?.data ?? null;
         if (!extractedData) {

@@ -26,6 +26,9 @@ const mapperJobOfferListItem = (
     longitude: getNullableNumber(data.longitude),
     publicationDate: formatDate(data.publication_date),
     expirationDate: formatDate(data.expiration_date),
+    isSaved: getBoolean(data.is_saved),
+    hasApplied: getBoolean(data.has_applied),
+    postulationStatus: getString(data.postulation_status),
     createdAt: getString(data.created_at),
   };
 };
@@ -80,6 +83,9 @@ const mapperJobOfferDetail = (
     benefits: getString(data.benefits),
     publicationDate: formatDate(data.publication_date),
     expirationDate: formatDate(data.expiration_date),
+    isSaved: getBoolean(data.is_saved),
+    hasApplied: getBoolean(data.has_applied),
+    postulationStatus: getString(data.postulation_status),
     createdAt: getString(data.created_at),
     updatedAt: getString(data.updated_at),
   };

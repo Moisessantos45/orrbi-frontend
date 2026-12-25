@@ -25,6 +25,7 @@ const mapperMatchFeedItem = (data: Record<string, unknown>): MatchFeedItem => {
     longitude: getNullableNumber(data.longitude),
     publicationDate: formatDate(data.publication_date),
     expirationDate: formatDate(data.expiration_date),
+    isSaved: getBoolean(data.is_saved),
     vectorScore: getNumber(data.vector_score),
     skillsScore: getNumber(data.skills_score),
     languageScore: getNumber(data.language_score),
