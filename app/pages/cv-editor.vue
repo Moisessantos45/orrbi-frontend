@@ -430,10 +430,12 @@ const previewPaneClasses = computed(() => {
   return `${mobile} lg:flex`;
 });
 
+const escapeTypstText = (value: string) => value.replace(/@/g, "\\@");
+
 const typstSnippets = [
   {
     label: "Encabezado",
-    code: '\n#align(center)[\n  #text(size: 18pt, weight: "bold")[Tu Nombre Completo]\n  #v(2pt)\n  correo@uas.mx | 667-000-0000 | Culiacán, Sinaloa\n]\n#line(length: 100%, stroke: 0.5pt + rgb("#003a99"))\n',
+    code: '\n#align(center)[\n  #text(size: 18pt, weight: "bold")[Tu Nombre Completo] \\\n  #v(2pt)\n  correo\\@uas.mx | 667-000-0000 | Culiacán, Sinaloa\n]\n#line(length: 100%, stroke: 0.5pt + rgb("#003a99"))\n',
   },
   {
     label: "Experiencia",
@@ -450,14 +452,26 @@ const typstSnippets = [
 ];
 
 const buildStarterTemplate = () => {
-  const fullName =
+  const fullName = escapeTypstText(
     `${profile.value.firstName} ${profile.value.lastName}`.trim() ||
-    "Tu Nombre Completo";
-  const email = profile.value.email || authData.value.email || "correo@uas.mx";
-  const phone = profile.value.cellPhone || profile.value.phone || "667-000-0000";
-  const summary =
+      "Tu Nombre Completo",
+  );
+  const email = escapeTypstText(
+    profile.value.email || authData.value.email || "correo@uas.mx",
+  );
+  const phone = escapeTypstText(
+    profile.value.cellPhone || profile.value.phone || "667-000-0000",
+  );
+  const summary = escapeTypstText(
     profile.value.description ||
-    "Estudiante / Profesional apasionado por el desarrollo de software y la resolución de problemas.";
+      "Estudiante / Profesional apasionado por el desarrollo de software y la resolución de problemas.",
+  );
+  const career = escapeTypstText(
+    profile.value.academicProfile?.careerName || "Licenciatura / Ingeniería",
+  );
+  const faculty = escapeTypstText(
+    profile.value.academicProfile?.facultyName || "Universidad",
+  );
 
   return `#set page(margin: 1.8cm, paper: "us-letter")
 #set text(font: "New Computer Modern", size: 10.5pt, lang: "es")
@@ -470,7 +484,7 @@ const buildStarterTemplate = () => {
 ]
 
 #align(center)[
-  #text(size: 19pt, weight: "bold", fill: rgb("#003a99"))[${fullName}]
+  #text(size: 19pt, weight: "bold", fill: rgb("#003a99"))[${fullName}] \\
   #v(3pt)
   #text(size: 9.5pt, fill: rgb("#555555"))[${email}  |  ${phone}]
 ]
@@ -484,7 +498,7 @@ ${summary}
 - Colaboración en equipo con control de versiones y buenas prácticas.
 
 == Formación Académica
-*${profile.value.academicProfile?.careerName || "Licenciatura / Ingeniería"}* — ${profile.value.academicProfile?.facultyName || "Universidad"} #h(1fr) _En curso / Egresado_
+*${career}* — ${faculty} #h(1fr) _En curso / Egresado_
 
 == Habilidades
 *Técnicas:* Trabajo en equipo, comunicación efectiva, resolución de problemas.
