@@ -44,6 +44,9 @@ interface SavedJobOfferItem {
   showSalary: boolean;
   expirationDate: string;
   savedAt: string;
+  isSaved: boolean;
+  hasApplied: boolean;
+  postulationStatus: string;
 }
 
 interface SuggestedCandidateItem {

@@ -88,6 +88,15 @@
               >
                 {{ formatSalary(item) }}
               </span>
+              <span
+                v-if="item.hasApplied"
+                class="inline-flex items-center gap-1 rounded-full border border-tag-emerald-border bg-tag-emerald-bg px-2.5 py-1 text-[11px] font-semibold capitalize text-tag-emerald-fg"
+              >
+                <CheckCircle2 class="size-3" :stroke-width="2" />
+                Postulado{{
+                  item.postulationStatus ? ` · ${item.postulationStatus}` : ""
+                }}
+              </span>
             </div>
 
             <p class="mt-3 text-[11px] text-ink-muted">
@@ -114,7 +123,15 @@
               >
                 Detalle
               </NuxtLink>
+              <span
+                v-if="item.hasApplied"
+                class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-tag-emerald-border bg-tag-emerald-bg px-3.5 text-xs font-semibold capitalize text-tag-emerald-fg"
+              >
+                <CheckCircle2 class="size-3.5" :stroke-width="2" />
+                Postulado
+              </span>
               <button
+                v-else
                 type="button"
                 class="ui-btn-primary h-9 px-4 text-xs"
                 @click="openApplyModal(item)"
@@ -139,12 +156,13 @@
       :job-offer-id="applyTarget.id"
       :job-title="applyTarget.title"
       @close="applyModalOpen = false"
+      @applied="handleApplied"
     />
   </div>
 </template>
 
 <script setup lang="ts">
-import { Bookmark, Trash2 } from "lucide-vue-next";
+import { Bookmark, CheckCircle2, Trash2 } from "lucide-vue-next";
 import { useToast } from "vue-toastification";
 
 definePageMeta({
@@ -167,6 +185,16 @@ const openApplyModal = (item: SavedJobOfferItem) => {
   applyTarget.id = item.id;
   applyTarget.title = item.title;
   applyModalOpen.value = true;
+};
+
+const handleApplied = (jobOfferId: number) => {
+  const target = saved.value.find((item) => item.id === jobOfferId);
+  if (target) {
+    target.hasApplied = true;
+    if (!target.postulationStatus) {
+      target.postulationStatus = "pendiente";
+    }
+  }
 };
 
 const formatSalary = (item: SavedJobOfferItem) => {

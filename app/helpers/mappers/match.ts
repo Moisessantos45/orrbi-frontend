@@ -52,6 +52,9 @@ const mapperSavedJobOfferItem = (
     showSalary: getBoolean(data.show_salary, true),
     expirationDate: formatDate(data.expiration_date),
     savedAt: getString(data.saved_at),
+    isSaved: getBoolean(data.is_saved, true),
+    hasApplied: getBoolean(data.has_applied),
+    postulationStatus: getString(data.postulation_status),
   };
 };
 
