@@ -61,7 +61,7 @@
               </div>
               <div class="min-w-0">
                 <NuxtLink
-                  :to="`/jobs/${item.id}`"
+                  :to="{ path: `/jobs/${item.id}`, query: { from: 'saved' } }"
                   class="block truncate text-sm font-bold text-ink hover:text-brand-primary"
                 >
                   {{ item.title }}
@@ -109,7 +109,7 @@
 
             <div class="flex items-center gap-2">
               <NuxtLink
-                :to="`/jobs/${item.id}`"
+                :to="{ path: `/jobs/${item.id}`, query: { from: 'saved' } }"
                 class="ui-btn-secondary h-9 px-3.5 text-xs"
               >
                 Detalle

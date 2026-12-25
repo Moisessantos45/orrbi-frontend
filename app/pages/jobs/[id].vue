@@ -160,9 +160,16 @@ const matchStore = useMatchStore();
 const { authenticated, profileType } = storeToRefs(authStore);
 const { currentOffer, offerSkills, offerLanguages, loading } =
   storeToRefs(jobOfferStore);
-const { actionLoading } = storeToRefs(matchStore);
+const { saved, actionLoading } = storeToRefs(matchStore);
 
 const applyModalOpen = ref(false);
+
+const isAlreadySaved = computed(() => {
+  const id = Number(route.params.id);
+  return (
+    route.query.from === "saved" || saved.value.some((item) => item.id === id)
+  );
+});
 
 const goBack = () => {
   if (typeof window !== 'undefined' && window.history.length > 1) {
@@ -205,7 +212,11 @@ onMounted(async () => {
     jobOfferStore.getOfferSkills(id),
     jobOfferStore.getOfferLanguages(id),
   ]);
-  if (authenticated.value && profileType.value === "candidate") {
+  if (
+    authenticated.value &&
+    profileType.value === "candidate" &&
+    !isAlreadySaved.value
+  ) {
     matchStore.registerInteraction(id, "view");
   }
 });
