@@ -1,6 +1,7 @@
 export const usePostulationStore = defineStore("postulation", () => {
   const { exec, loading } = useApiResult();
   const { exec: execAction, loading: actionLoading } = useApiResult();
+  const { exec: execLogs, loading: logsLoading } = useApiResult();
 
   const myPostulations = ref<CandidatePostulationItem[]>([]);
   const myPaginated = reactive<CandidatePostulationPagination>(
@@ -10,6 +11,11 @@ export const usePostulationStore = defineStore("postulation", () => {
   const offerPostulations = ref<JobOfferPostulationItem[]>([]);
   const offerPaginated = reactive<JobOfferPostulationPagination>(
     structuredClone(initialJobOfferPostulationPagination),
+  );
+
+  const statusLogs = ref<PostulationStatusLog[]>([]);
+  const logsPaginated = reactive<Pagination>(
+    structuredClone(initialPaginationState),
   );
 
   const resetState = () => {
@@ -23,6 +29,8 @@ export const usePostulationStore = defineStore("postulation", () => {
       offerPaginated,
       structuredClone(initialJobOfferPostulationPagination),
     );
+    statusLogs.value = [];
+    Object.assign(logsPaginated, structuredClone(initialPaginationState));
   };
 
   const apply = async (jobOfferId: number, coverLetter: string) => {
@@ -114,12 +122,14 @@ export const usePostulationStore = defineStore("postulation", () => {
     id: number,
     payload: {
       statusName: string;
+      reviewNotes?: string;
       rejectReason?: string;
       rating?: number | null;
     },
   ) => {
     const body: Record<string, unknown> = {
       status_name: payload.statusName,
+      review_notes: payload.reviewNotes?.trim() ?? "",
       reject_reason: payload.rejectReason?.trim() ?? "",
     };
     if (payload.rating && payload.rating >= 1 && payload.rating <= 5) {
@@ -137,18 +147,52 @@ export const usePostulationStore = defineStore("postulation", () => {
     );
   };
 
+  const getPostulationStatusLogs = async (
+    id: number,
+    page = 1,
+    pageSize = 10,
+  ) => {
+    return await execLogs(
+      () =>
+        apiAuth.get(`/postulations/${id}/status-logs`, {
+          params: { page, page_size: pageSize },
+        }),
+      {
+        mapper(res) {
+          const list = Array.isArray(res.data?.data) ? res.data.data : [];
+          const meta = res.data?.paginate
+            ? mapperPagination(res.data.paginate)
+            : structuredClone(initialPaginationState);
+          return {
+            items: list.map(mapperPostulationStatusLog),
+            meta,
+          };
+        },
+        onSuccess: ({ items, meta }) => {
+          statusLogs.value = items;
+          Object.assign(logsPaginated, meta);
+        },
+        onError: (_) => {},
+      },
+    );
+  };
+
   return {
     myPostulations,
     myPaginated,
     offerPostulations,
     offerPaginated,
+    statusLogs,
+    logsPaginated,
     loading,
     actionLoading,
+    logsLoading,
     resetState,
     apply,
     getMyPostulations,
     withdraw,
     getJobOfferPostulations,
     updatePostulationStatus,
+    getPostulationStatusLogs,
   };
 });

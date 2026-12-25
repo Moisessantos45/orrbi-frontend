@@ -10,6 +10,7 @@ const mapperCandidatePostulation = (
     companyLogoUrl: getString(data.company_logo_url),
     statusId: getNumber(data.status_id),
     statusName: getString(data.status_name),
+    reviewNotes: getString(data.review_notes),
     rejectReason: getString(data.reject_reason),
     rating: getNullableNumber(data.rating),
     acceptedAt: getString(data.accepted_at),
@@ -33,6 +34,7 @@ const mapperJobOfferPostulation = (
     statusId: getNumber(data.status_id),
     statusName: getString(data.status_name),
     coverLetter: getString(data.cover_letter),
+    reviewNotes: getString(data.review_notes),
     rejectReason: getString(data.reject_reason),
     rating: getNullableNumber(data.rating),
     acceptedAt: getString(data.accepted_at),
@@ -47,4 +49,22 @@ const mapperJobOfferPostulation = (
   };
 };
 
-export { mapperCandidatePostulation, mapperJobOfferPostulation };
+const mapperPostulationStatusLog = (
+  data: Record<string, unknown>,
+): PostulationStatusLog => {
+  return {
+    id: getNumber(data.id),
+    postulationId: getNumber(data.postulation_id),
+    fromStatusName: getString(data.from_status_name),
+    toStatusName: getString(data.to_status_name),
+    reviewedByEmail: getString(data.reviewed_by_email),
+    comment: getString(data.comment),
+    createdAt: getString(data.created_at),
+  };
+};
+
+export {
+  mapperCandidatePostulation,
+  mapperJobOfferPostulation,
+  mapperPostulationStatusLog,
+};

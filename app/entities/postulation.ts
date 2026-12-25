@@ -7,6 +7,7 @@ interface CandidatePostulationItem {
   companyLogoUrl: string;
   statusId: number;
   statusName: string;
+  reviewNotes: string;
   rejectReason: string;
   rating: number | null;
   acceptedAt: string;
@@ -26,6 +27,7 @@ interface JobOfferPostulationItem {
   statusId: number;
   statusName: string;
   coverLetter: string;
+  reviewNotes: string;
   rejectReason: string;
   rating: number | null;
   acceptedAt: string;
@@ -37,6 +39,16 @@ interface JobOfferPostulationItem {
   matchScore: number;
   mandatorySkillsMatched: number;
   mandatorySkillsTotal: number;
+}
+
+interface PostulationStatusLog {
+  id: number;
+  postulationId: number;
+  fromStatusName: string;
+  toStatusName: string;
+  reviewedByEmail: string;
+  comment: string;
+  createdAt: string;
 }
 
 interface CandidatePostulationPagination extends Pagination {
@@ -73,4 +85,5 @@ export type {
   JobOfferPostulationItem,
   JobOfferPostulationPagination,
   PostulationSort,
+  PostulationStatusLog,
 };

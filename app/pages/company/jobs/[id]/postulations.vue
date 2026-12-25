@@ -174,33 +174,52 @@
                   </div>
                 </td>
                 <td class="px-3 py-3">
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    <span
-                      class="rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize"
-                      :class="statusBadgeClass(item.statusName)"
+                  <div class="space-y-1">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span
+                        class="rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize"
+                        :class="statusBadgeClass(item.statusName)"
+                      >
+                        {{ item.statusName }}
+                      </span>
+                      <span
+                        v-if="item.rating"
+                        class="text-[11px] font-bold text-brand-primary"
+                      >
+                        ★ {{ item.rating }}/5
+                      </span>
+                    </div>
+                    <p
+                      v-if="item.reviewNotes || item.rejectReason"
+                      class="max-w-xs truncate text-[11px] text-ink-muted"
+                      :title="item.reviewNotes || item.rejectReason"
                     >
-                      {{ item.statusName }}
-                    </span>
-                    <span
-                      v-if="item.rating"
-                      class="text-[11px] font-bold text-brand-primary"
-                    >
-                      ★ {{ item.rating }}/5
-                    </span>
+                      {{ item.reviewNotes || item.rejectReason }}
+                    </p>
                   </div>
                 </td>
                 <td class="px-3 py-3 text-right">
-                  <button
-                    v-if="item.statusName.toLowerCase() !== 'retirada'"
-                    type="button"
-                    class="ui-btn-primary h-8 px-3.5 text-xs"
-                    @click="openReviewModal(item)"
-                  >
-                    Gestionar
-                  </button>
-                  <span v-else class="text-[11px] text-ink-muted">
-                    Retirada
-                  </span>
+                  <div class="flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      class="ui-btn-secondary h-8 px-3 text-xs"
+                      @click="openLogsModal(item)"
+                    >
+                      <History class="size-3.5" :stroke-width="1.8" />
+                      Historial
+                    </button>
+                    <button
+                      v-if="item.statusName.toLowerCase() !== 'retirada'"
+                      type="button"
+                      class="ui-btn-primary h-8 px-3.5 text-xs"
+                      @click="openReviewModal(item)"
+                    >
+                      Gestionar
+                    </button>
+                    <span v-else class="text-[11px] text-ink-muted">
+                      Retirada
+                    </span>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -249,8 +268,14 @@
             <p v-if="item.coverLetter" class="text-xs text-ink-secondary">
               {{ item.coverLetter }}
             </p>
+            <p
+              v-if="item.reviewNotes || item.rejectReason"
+              class="rounded-xl border border-border bg-surface px-3 py-2 text-[11px] text-ink-secondary"
+            >
+              Nota: {{ item.reviewNotes || item.rejectReason }}
+            </p>
 
-            <div class="flex items-center gap-2 pt-1">
+            <div class="flex flex-wrap items-center gap-2 pt-1">
               <a
                 v-if="item.curriculumVitaeUrl"
                 :href="item.curriculumVitaeUrl"
@@ -261,6 +286,14 @@
                 <FileText class="size-3.5 text-brand-primary" :stroke-width="2" />
                 Ver CV
               </a>
+              <button
+                type="button"
+                class="ui-btn-secondary h-9 flex-1 text-xs"
+                @click="openLogsModal(item)"
+              >
+                <History class="size-3.5" :stroke-width="1.8" />
+                Historial
+              </button>
               <button
                 v-if="item.statusName.toLowerCase() !== 'retirada'"
                 type="button"
@@ -483,26 +516,51 @@
           />
         </div>
 
-        <div v-if="reviewStatus === 'rechazada'">
+        <div>
           <AtomsLabelAtom
-            id="applicantRejectReason"
-            label="Motivo de rechazo (obligatorio)"
+            id="applicantReviewNotes"
+            :label="
+              reviewStatus === 'rechazada'
+                ? 'Motivo de rechazo / nota (obligatorio)'
+                : 'Nota / feedback para el candidato (opcional)'
+            "
           />
           <textarea
-            id="applicantRejectReason"
-            v-model="reviewRejectReason"
+            id="applicantReviewNotes"
+            v-model="reviewNotes"
             rows="3"
-            placeholder="Indica el motivo de rechazo para el candidato..."
+            :placeholder="
+              reviewStatus === 'rechazada'
+                ? 'Indica el motivo de rechazo para el candidato...'
+                : 'Ej. Te esperamos en entrevista el martes a las 10:00 AM...'
+            "
             class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm text-ink placeholder:text-ink-muted focus:border-brand-accent focus:outline-none"
           />
         </div>
       </div>
     </MoleculesBaseModal>
+
+    <PostulationStatusLogsModal
+      :open="logsModalOpen"
+      :title="logsTargetTitle"
+      :loading="logsLoading"
+      :logs="statusLogs"
+      :pagination="logsPaginated"
+      @close="logsModalOpen = false"
+      @change-page="changeLogsPage"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ArrowLeft, ExternalLink, FileText, Sparkles, Users } from "lucide-vue-next";
+import {
+  ArrowLeft,
+  ExternalLink,
+  FileText,
+  History,
+  Sparkles,
+  Users,
+} from "lucide-vue-next";
 import { useToast } from "vue-toastification";
 
 definePageMeta({
@@ -519,8 +577,15 @@ const postulationStore = usePostulationStore();
 const matchStore = useMatchStore();
 
 const { currentOffer } = storeToRefs(jobOfferStore);
-const { offerPostulations, offerPaginated, loading, actionLoading } =
-  storeToRefs(postulationStore);
+const {
+  offerPostulations,
+  offerPaginated,
+  statusLogs,
+  logsPaginated,
+  loading,
+  actionLoading,
+  logsLoading,
+} = storeToRefs(postulationStore);
 const { suggestedCandidates, suggestedPaginated, suggestedLoading } =
   storeToRefs(matchStore);
 
@@ -532,7 +597,17 @@ const selectedItem = ref<JobOfferPostulationItem | null>(null);
 const reviewModalOpen = ref(false);
 const reviewStatus = ref("en_revision");
 const reviewRating = ref(0);
-const reviewRejectReason = ref("");
+const reviewNotes = ref("");
+const logsModalOpen = ref(false);
+const logsTarget = ref<JobOfferPostulationItem | null>(null);
+
+const logsTargetTitle = computed(() => {
+  if (!logsTarget.value) return "";
+  return (
+    `${logsTarget.value.firstName} ${logsTarget.value.lastName}`.trim() ||
+    logsTarget.value.email
+  );
+});
 
 const selectedApplicantName = computed(() => {
   if (!selectedItem.value) return "";
@@ -674,6 +749,17 @@ watch(
   { deep: true },
 );
 
+const openLogsModal = async (item: JobOfferPostulationItem) => {
+  logsTarget.value = item;
+  logsModalOpen.value = true;
+  await postulationStore.getPostulationStatusLogs(item.id, 1, 10);
+};
+
+const changeLogsPage = async (page: number) => {
+  if (!logsTarget.value) return;
+  await postulationStore.getPostulationStatusLogs(logsTarget.value.id, page, 10);
+};
+
 const openReviewModal = (item: JobOfferPostulationItem) => {
   selectedItem.value = item;
   reviewStatus.value =
@@ -681,14 +767,14 @@ const openReviewModal = (item: JobOfferPostulationItem) => {
       ? "en_revision"
       : item.statusName.toLowerCase();
   reviewRating.value = item.rating ?? 0;
-  reviewRejectReason.value = item.rejectReason || "";
+  reviewNotes.value = item.reviewNotes || item.rejectReason || "";
   reviewModalOpen.value = true;
 };
 
 const handleSubmitReview = async () => {
   if (!selectedItem.value) return;
 
-  if (reviewStatus.value === "rechazada" && !reviewRejectReason.value.trim()) {
+  if (reviewStatus.value === "rechazada" && !reviewNotes.value.trim()) {
     toast.error("El motivo de rechazo es obligatorio.");
     return;
   }
@@ -697,8 +783,9 @@ const handleSubmitReview = async () => {
     selectedItem.value.id,
     {
       statusName: reviewStatus.value,
+      reviewNotes: reviewNotes.value,
       rejectReason:
-        reviewStatus.value === "rechazada" ? reviewRejectReason.value : "",
+        reviewStatus.value === "rechazada" ? reviewNotes.value : "",
       rating: reviewRating.value > 0 ? reviewRating.value : null,
     },
   );

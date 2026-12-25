@@ -108,15 +108,31 @@
             >
               Motivo: {{ item.rejectReason }}
             </p>
+            <p
+              v-else-if="item.reviewNotes"
+              class="mt-3 rounded-xl border border-tag-sky-border bg-tag-sky-bg px-3.5 py-2.5 text-xs text-tag-sky-fg"
+            >
+              Feedback: {{ item.reviewNotes }}
+            </p>
           </div>
 
-          <div class="mt-4 flex items-center justify-between gap-2 border-t border-border pt-3.5">
-            <NuxtLink
-              :to="`/jobs/${item.jobOfferId}`"
-              class="ui-btn-secondary h-9 px-3.5 text-xs"
-            >
-              Ver vacante
-            </NuxtLink>
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3.5">
+            <div class="flex items-center gap-2">
+              <NuxtLink
+                :to="`/jobs/${item.jobOfferId}`"
+                class="ui-btn-secondary h-9 px-3.5 text-xs"
+              >
+                Ver vacante
+              </NuxtLink>
+              <button
+                type="button"
+                class="ui-btn-secondary h-9 px-3 text-xs"
+                @click="openLogsModal(item)"
+              >
+                <History class="size-3.5" :stroke-width="1.8" />
+                Seguimiento
+              </button>
+            </div>
 
             <button
               v-if="canWithdraw(item.statusName)"
@@ -138,11 +154,21 @@
         :change-page="changePage"
       />
     </div>
+
+    <PostulationStatusLogsModal
+      :open="logsModalOpen"
+      :title="selectedForLogs?.jobOfferTitle || ''"
+      :loading="logsLoading"
+      :logs="statusLogs"
+      :pagination="logsPaginated"
+      @close="logsModalOpen = false"
+      @change-page="changeLogsPage"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ClipboardList } from "lucide-vue-next";
+import { ClipboardList, History } from "lucide-vue-next";
 import { useToast } from "vue-toastification";
 
 definePageMeta({
@@ -155,8 +181,18 @@ const route = useRoute();
 const router = useRouter();
 const toast = useToast();
 const postulationStore = usePostulationStore();
-const { myPostulations, myPaginated, loading, actionLoading } =
-  storeToRefs(postulationStore);
+const {
+  myPostulations,
+  myPaginated,
+  statusLogs,
+  logsPaginated,
+  loading,
+  actionLoading,
+  logsLoading,
+} = storeToRefs(postulationStore);
+
+const logsModalOpen = ref(false);
+const selectedForLogs = ref<CandidatePostulationItem | null>(null);
 
 const statusFilterOptions: DropdownOption[] = [
   { id: 0, label: "Todos los estatus" },
@@ -207,6 +243,21 @@ watch(
   },
   { deep: true },
 );
+
+const openLogsModal = async (item: CandidatePostulationItem) => {
+  selectedForLogs.value = item;
+  logsModalOpen.value = true;
+  await postulationStore.getPostulationStatusLogs(item.id, 1, 10);
+};
+
+const changeLogsPage = async (page: number) => {
+  if (!selectedForLogs.value) return;
+  await postulationStore.getPostulationStatusLogs(
+    selectedForLogs.value.id,
+    page,
+    10,
+  );
+};
 
 const handleWithdraw = async (id: number) => {
   const res = await postulationStore.withdraw(id);
