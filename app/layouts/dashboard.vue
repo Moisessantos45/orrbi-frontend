@@ -250,6 +250,7 @@
 <script setup lang="ts">
 import type { Component } from "vue";
 import {
+  BarChart3,
   Bookmark,
   Briefcase,
   Building2,
@@ -281,6 +282,7 @@ const candidateStore = useCandidateStore();
 const companyStore = useCompanyStore();
 const staffStore = useStaffStore();
 const cvStore = useCvStore();
+const analyticsStore = useAnalyticsStore();
 
 const { authData, currentRoleName, profileType } = storeToRefs(authStore);
 const mobileMenuOpen = ref(false);
@@ -321,6 +323,7 @@ const navItems = computed<NavItem[]>(() => {
 
   if (role === "company") {
     return [
+      { label: "Analíticas", to: "/company/analytics", icon: BarChart3 },
       { label: "Mis vacantes", to: "/company/jobs", icon: Briefcase },
       { label: "Reclutadores", to: "/company/members", icon: Users },
       { label: "Historial", to: "/company/approval-logs", icon: History },
@@ -331,6 +334,7 @@ const navItems = computed<NavItem[]>(() => {
 
   if (role === "coordinator") {
     return [
+      { label: "Analíticas", to: "/staff/analytics", icon: BarChart3 },
       { label: "Empresas", to: "/staff/companies", icon: Building2 },
       { label: "Vacantes", to: "/staff/jobs", icon: Briefcase },
       { label: "Mi perfil", to: "/profile", icon: UserIcon },
@@ -340,6 +344,7 @@ const navItems = computed<NavItem[]>(() => {
 
   if (role === "admin" || role === "manager") {
     return [
+      { label: "Analíticas", to: "/staff/analytics", icon: BarChart3 },
       { label: "Empresas", to: "/staff/companies", icon: Building2 },
       { label: "Vacantes", to: "/staff/jobs", icon: Briefcase },
       { label: "Personal", to: "/staff/users", icon: Users },
@@ -414,6 +419,7 @@ async function handleLogout() {
   companyStore.resetState();
   staffStore.resetState();
   cvStore.resetState();
+  analyticsStore.resetState();
   navigateTo("/");
 }
 </script>
