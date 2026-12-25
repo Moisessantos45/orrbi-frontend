@@ -19,26 +19,29 @@
       class="overflow-hidden rounded-2xl border border-border bg-canvas"
       :style="{ height: height }"
     >
-      <LMap
-        :zoom="zoom"
-        :center="mapCenter"
-        :use-global-leaflet="false"
-        class="z-0 h-full w-full"
-        @click="handleMapClick"
-      >
-        <LTileLayer
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          attribution="&copy; OpenStreetMap contributors"
-          layer-type="base"
-          name="OpenStreetMap"
-        />
-        <LMarker
-          v-if="hasCoordinates"
-          :lat-lng="[latitude!, longitude!]"
-          :draggable="!readonly"
-          @moveend="handleMarkerMoveEnd"
-        />
-      </LMap>
+      <ClientOnly>
+        <LMap
+          v-if="mapReady"
+          :zoom="zoom"
+          :center="mapCenter"
+          :use-global-leaflet="false"
+          class="z-0 h-full w-full"
+          @click="handleMapClick"
+        >
+          <LTileLayer
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            attribution="&copy; OpenStreetMap contributors"
+            layer-type="base"
+            name="OpenStreetMap"
+          />
+          <LMarker
+            v-if="hasCoordinates"
+            :lat-lng="[latitude!, longitude!]"
+            :draggable="!readonly"
+            @moveend="handleMarkerMoveEnd"
+          />
+        </LMap>
+      </ClientOnly>
     </div>
 
     <div
@@ -77,6 +80,13 @@ const toast = useToast();
 const defaultCenter: [number, number] = [24.8091, -107.394];
 const zoom = ref(13);
 const locating = ref(false);
+const mapReady = ref(false);
+
+onMounted(() => {
+  nextTick(() => {
+    mapReady.value = true;
+  });
+});
 
 const hasCoordinates = computed(
   () =>

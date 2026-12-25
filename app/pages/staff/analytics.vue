@@ -402,6 +402,7 @@
         >
           <ClientOnly>
             <LMap
+              v-if="mapReady"
               :zoom="6"
               :center="mapCenter"
               :use-global-leaflet="false"
@@ -470,6 +471,7 @@ const gapFacultyId = ref(0);
 const gapCareerId = ref(0);
 const gapLimit = ref(15);
 const salaryGroupBy = ref<AnalyticsSalaryGroupBy>("modality");
+const mapReady = ref(false);
 
 const brandPalette = [
   "#003a99",
@@ -726,6 +728,9 @@ const loadAll = async () => {
 };
 
 onMounted(async () => {
+  nextTick(() => {
+    mapReady.value = true;
+  });
   await catalogStore.getFaculties();
   await loadAll();
 });
