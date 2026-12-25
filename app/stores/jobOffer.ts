@@ -1,6 +1,8 @@
 export const useJobOfferStore = defineStore("jobOffer", () => {
   const { exec, loading } = useApiResult();
   const { exec: execSub, loading: subLoading } = useApiResult();
+  const { exec: execSuggest, loading: suggestLoading } = useApiResult();
+  const { exec: execSimilar, loading: similarLoading } = useApiResult();
 
   const publicOffers = ref<JobOfferListItem[]>([]);
   const publicPaginated = reactive<JobOfferPagination>(
@@ -20,6 +22,8 @@ export const useJobOfferStore = defineStore("jobOffer", () => {
   );
   const offerSkills = ref<JobOfferSkill[]>([]);
   const offerLanguages = ref<JobOfferLanguage[]>([]);
+  const suggestedSkills = ref<SuggestedJobSkill[]>([]);
+  const similarOffers = ref<SimilarJobOfferItem[]>([]);
   const approvalLogs = ref<JobOfferApprovalLog[]>([]);
   const logsPagination = reactive<Pagination>(
     structuredClone(initialPaginationState),
@@ -320,6 +324,46 @@ export const useJobOfferStore = defineStore("jobOffer", () => {
     );
   };
 
+  const suggestSkills = async (payload: SuggestSkillsPayload) => {
+    return await execSuggest(
+      () =>
+        apiAuth.post(
+          "/job-offers/suggest-skills",
+          suggestSkillsToJson(payload),
+        ),
+      {
+        mapper(res) {
+          const list = Array.isArray(res.data?.data) ? res.data.data : [];
+          return list.map(mapperSuggestedJobSkill);
+        },
+        onSuccess: (items) => {
+          suggestedSkills.value = items;
+        },
+        onError: (_) => {},
+      },
+    );
+  };
+
+  const getStaffSimilarOffers = async (id: number, threshold = 0.92) => {
+    similarOffers.value = [];
+    return await execSimilar(
+      () =>
+        apiAuth.get(`/staff/job-offers/${id}/similar`, {
+          params: { threshold },
+        }),
+      {
+        mapper(res) {
+          const list = Array.isArray(res.data?.data) ? res.data.data : [];
+          return list.map(mapperSimilarJobOffer);
+        },
+        onSuccess: (items) => {
+          similarOffers.value = items;
+        },
+        onError: (_) => {},
+      },
+    );
+  };
+
   const getStaffOfferApprovalLogs = async (
     id: number,
     page = 1,
@@ -360,10 +404,14 @@ export const useJobOfferStore = defineStore("jobOffer", () => {
     currentOffer,
     offerSkills,
     offerLanguages,
+    suggestedSkills,
+    similarOffers,
     approvalLogs,
     logsPagination,
     loading,
     subLoading,
+    suggestLoading,
+    similarLoading,
     getPublicJobOffers,
     getJobOfferById,
     getOfferSkills,
@@ -378,8 +426,10 @@ export const useJobOfferStore = defineStore("jobOffer", () => {
     deleteOfferSkill,
     addOfferLanguage,
     deleteOfferLanguage,
+    suggestSkills,
     getStaffJobOffers,
     reviewJobOffer,
+    getStaffSimilarOffers,
     getStaffOfferApprovalLogs,
   };
 });

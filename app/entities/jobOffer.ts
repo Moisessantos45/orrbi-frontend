@@ -12,6 +12,30 @@ interface JobOfferSkill {
   isMandatory: boolean;
 }
 
+interface SuggestedJobSkill {
+  skillId: number;
+  skillName: string;
+  category: string;
+  isMandatory: boolean;
+  matchedIn: string;
+}
+
+interface SuggestSkillsPayload {
+  title: string;
+  skillsRequired: string;
+  description: string;
+}
+
+interface SimilarJobOfferItem {
+  id: number;
+  title: string;
+  statusName: string;
+  similarity: number;
+  publicationDate: string;
+  expirationDate: string;
+  createdAt: string;
+}
+
 interface JobOfferLanguage {
   id: number;
   languageId: number;
@@ -212,4 +236,7 @@ export type {
   JobOfferListItem,
   JobOfferPagination,
   JobOfferSkill,
+  SimilarJobOfferItem,
+  SuggestedJobSkill,
+  SuggestSkillsPayload,
 };

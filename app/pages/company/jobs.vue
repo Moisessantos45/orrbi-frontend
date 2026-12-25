@@ -379,6 +379,67 @@
             class-name="sm:col-span-2"
           />
 
+          <div
+            v-if="!editingOfferId"
+            class="sm:col-span-2 rounded-2xl border border-border bg-canvas p-4 space-y-3"
+          >
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p class="text-xs font-semibold text-ink">
+                  Habilidades detectadas automáticamente
+                </p>
+                <p class="text-[11px] text-ink-muted">
+                  Detecta chips desde título, requisitos y descripción. Si lo dejas vacío, se auto-etiquetarán al guardar.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                class="ui-btn-secondary h-8 px-3 text-xs disabled:opacity-50"
+                :disabled="suggestLoading"
+                @click="handleSuggestSkills"
+              >
+                <Sparkles class="size-3.5 text-brand-accent" :stroke-width="2" />
+                <span>{{
+                  suggestLoading ? "Analizando..." : "Detectar habilidades"
+                }}</span>
+              </button>
+            </div>
+
+            <div
+              v-if="draftSkills.length > 0"
+              class="flex flex-wrap gap-2 pt-1"
+            >
+              <span
+                v-for="item in draftSkills"
+                :key="item.skillId"
+                class="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs"
+              >
+                <span class="font-medium text-ink">{{ item.skillName }}</span>
+                <button
+                  type="button"
+                  class="rounded-full px-1.5 py-0.5 text-[10px] font-semibold transition-colors"
+                  :class="
+                    item.isMandatory
+                      ? 'bg-accent-soft text-brand-primary'
+                      : 'bg-canvas text-ink-muted hover:text-ink'
+                  "
+                  title="Cambiar entre obligatoria y deseable"
+                  @click="toggleDraftSkillMandatory(item.skillId)"
+                >
+                  {{ item.isMandatory ? "Obligatoria" : "Deseable" }}
+                </button>
+                <button
+                  type="button"
+                  class="text-ink-muted hover:text-tag-red-fg"
+                  @click="removeDraftSkill(item.skillId)"
+                >
+                  <X class="size-3.5" :stroke-width="2" />
+                </button>
+              </span>
+            </div>
+          </div>
+
           <MoleculesInputField
             id="offerBenefits"
             v-model="form.benefits"
@@ -608,7 +669,7 @@
 </template>
 
 <script setup lang="ts">
-import { History, Pencil, Plus, X } from "lucide-vue-next";
+import { History, Pencil, Plus, Sparkles, X } from "lucide-vue-next";
 import { useToast } from "vue-toastification";
 
 definePageMeta({
@@ -631,10 +692,12 @@ const {
   currentOffer,
   offerSkills,
   offerLanguages,
+  suggestedSkills,
   approvalLogs,
   logsPagination,
   loading,
   subLoading,
+  suggestLoading,
 } = storeToRefs(jobOfferStore);
 const {
   jobModalities,
@@ -658,6 +721,7 @@ const salaryMaxInput = ref<string | number>("");
 const vacanciesInput = ref<string | number>(1);
 const latitudeInput = ref<string | number>("");
 const longitudeInput = ref<string | number>("");
+const draftSkills = ref<SuggestedJobSkill[]>([]);
 
 const selectedOffer = ref<JobOfferListItem | null>(null);
 const reqModalOpen = ref(false);
@@ -795,7 +859,53 @@ const openCreateModal = () => {
   vacanciesInput.value = 1;
   latitudeInput.value = "";
   longitudeInput.value = "";
+  draftSkills.value = [];
   formModalOpen.value = true;
+};
+
+const handleSuggestSkills = async () => {
+  if (
+    !form.title.trim() &&
+    !form.skillsRequired.trim() &&
+    !form.description.trim()
+  ) {
+    toast.error("Escribe al menos el título, habilidades o descripción.");
+    return;
+  }
+
+  const res = await jobOfferStore.suggestSkills({
+    title: form.title,
+    skillsRequired: form.skillsRequired,
+    description: form.description,
+  });
+
+  if (!res.isSuccess) {
+    toast.error(res.getError?.msg || "No se pudieron sugerir habilidades.");
+    return;
+  }
+
+  const existingIds = new Set(draftSkills.value.map((s) => s.skillId));
+  const merged = [...draftSkills.value];
+  for (const item of suggestedSkills.value) {
+    if (!existingIds.has(item.skillId)) {
+      merged.push({ ...item });
+      existingIds.add(item.skillId);
+    }
+  }
+  draftSkills.value = merged;
+
+  if (suggestedSkills.value.length === 0) {
+    toast.info("No se detectaron coincidencias nuevas con el catálogo.");
+  }
+};
+
+const toggleDraftSkillMandatory = (skillId: number) => {
+  const target = draftSkills.value.find((s) => s.skillId === skillId);
+  if (target) target.isMandatory = !target.isMandatory;
+};
+
+const removeDraftSkill = (skillId: number) => {
+  draftSkills.value = draftSkills.value.filter((s) => s.skillId !== skillId);
 };
 
 const openEditModal = async (offer: JobOfferListItem) => {
@@ -874,6 +984,13 @@ const handleSaveOffer = async () => {
     latitude: latitudeInput.value !== "" ? Number(latitudeInput.value) : null,
     longitude: longitudeInput.value !== "" ? Number(longitudeInput.value) : null,
   };
+
+  if (!editingOfferId.value && draftSkills.value.length > 0) {
+    payload.skills = draftSkills.value.map((s) => ({
+      skillId: s.skillId,
+      isMandatory: s.isMandatory,
+    }));
+  }
 
   const result = editingOfferId.value
     ? await jobOfferStore.updateJobOffer(editingOfferId.value, payload)

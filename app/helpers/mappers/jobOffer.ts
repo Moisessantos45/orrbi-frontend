@@ -167,6 +167,42 @@ const mapperJobOfferApprovalLog = (
   };
 };
 
+const mapperSuggestedJobSkill = (
+  data: Record<string, unknown>,
+): SuggestedJobSkill => {
+  return {
+    skillId: getNumber(data.skill_id),
+    skillName: getString(data.skill_name),
+    category: getString(data.category),
+    isMandatory: getBoolean(data.is_mandatory),
+    matchedIn: getString(data.matched_in),
+  };
+};
+
+const suggestSkillsToJson = (
+  data: SuggestSkillsPayload,
+): Record<string, unknown> => {
+  return {
+    title: data.title.trim(),
+    skills_required: data.skillsRequired.trim(),
+    description: data.description.trim(),
+  };
+};
+
+const mapperSimilarJobOffer = (
+  data: Record<string, unknown>,
+): SimilarJobOfferItem => {
+  return {
+    id: getNumber(data.id),
+    title: getString(data.title),
+    statusName: getString(data.status_name),
+    similarity: getNumber(data.similarity),
+    publicationDate: formatDate(data.publication_date),
+    expirationDate: formatDate(data.expiration_date),
+    createdAt: getString(data.created_at),
+  };
+};
+
 export {
   jobOfferToJson,
   mapperJobOfferApprovalLog,
@@ -174,4 +210,7 @@ export {
   mapperJobOfferLanguage,
   mapperJobOfferListItem,
   mapperJobOfferSkill,
+  mapperSimilarJobOffer,
+  mapperSuggestedJobSkill,
+  suggestSkillsToJson,
 };

@@ -199,12 +199,83 @@
       :hidden="reviewModalOpen"
       :title="`Revisar vacante: ${selectedOffer?.title || ''}`"
       confirm-label="Guardar revisión"
-      width="500px"
+      width="580px"
       :disabled="subLoading"
       @cancel="reviewModalOpen = false"
       @confirm="handleSubmitReview"
     >
       <div class="space-y-4">
+        <div class="rounded-2xl border border-border bg-canvas p-3.5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <AlertTriangle
+                class="size-4 shrink-0"
+                :class="
+                  similarOffers.length > 0
+                    ? 'text-tag-yellow-fg'
+                    : 'text-ink-muted'
+                "
+                :stroke-width="2"
+              />
+              <span class="text-xs font-semibold text-ink">
+                Posibles duplicados en esta empresa
+              </span>
+            </div>
+
+            <div class="w-40">
+              <AtomsDynamicDropdown
+                v-model="similarThreshold"
+                :options="thresholdOptions"
+                default-label="Umbral"
+                rounded-class="rounded-xl"
+                @change="fetchSimilarOffers"
+              />
+            </div>
+          </div>
+
+          <div
+            v-if="similarLoading"
+            class="py-2 text-xs text-ink-muted"
+          >
+            Buscando vacantes similares...
+          </div>
+
+          <div
+            v-else-if="similarOffers.length === 0"
+            class="text-xs text-ink-muted"
+          >
+            No se detectaron vacantes duplicadas con este umbral de similitud.
+          </div>
+
+          <div v-else class="space-y-2">
+            <div
+              v-for="sim in similarOffers"
+              :key="sim.id"
+              class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-tag-yellow-border bg-tag-yellow-bg/60 px-3 py-2 text-xs"
+            >
+              <div class="min-w-0 flex-1">
+                <p class="truncate font-semibold text-ink">
+                  {{ sim.title }}
+                </p>
+                <p class="text-[11px] text-ink-secondary">
+                  Similitud:
+                  <strong>{{ Math.round(sim.similarity * 100) }}%</strong>
+                  · Estatus: <span class="capitalize">{{ sim.statusName }}</span>
+                  · Vence: {{ sim.expirationDate }}
+                </p>
+              </div>
+
+              <NuxtLink
+                :to="`/jobs/${sim.id}`"
+                target="_blank"
+                class="ui-btn-secondary h-7 shrink-0 px-2.5 text-[11px]"
+              >
+                Ver
+              </NuxtLink>
+            </div>
+          </div>
+        </div>
+
         <div>
           <AtomsLabelAtom id="staffJobReviewStatus" label="Nuevo estatus" />
           <AtomsDynamicDropdown
@@ -285,7 +356,7 @@
 </template>
 
 <script setup lang="ts">
-import { Building2, History } from "lucide-vue-next";
+import { AlertTriangle, Building2, History } from "lucide-vue-next";
 import { useToast } from "vue-toastification";
 
 definePageMeta({
@@ -302,10 +373,12 @@ const staffStore = useStaffStore();
 const {
   staffOffers,
   staffPaginated,
+  similarOffers,
   approvalLogs,
   logsPagination,
   loading,
   subLoading,
+  similarLoading,
 } = storeToRefs(jobOfferStore);
 const { companyDetail, detailLoading: companyDetailLoading } =
   storeToRefs(staffStore);
@@ -316,8 +389,16 @@ const selectedOffer = ref<JobOfferListItem | null>(null);
 const reviewModalOpen = ref(false);
 const reviewStatus = ref("publicada");
 const reviewComment = ref("");
+const similarThreshold = ref(0.92);
 const logsModalOpen = ref(false);
 const companyDetailModalOpen = ref(false);
+
+const thresholdOptions: DropdownOption[] = [
+  { id: 0.85, label: "Similitud ≥ 85%" },
+  { id: 0.9, label: "Similitud ≥ 90%" },
+  { id: 0.92, label: "Similitud ≥ 92%" },
+  { id: 0.95, label: "Similitud ≥ 95%" },
+];
 
 const statusFilterOptions: DropdownOption[] = [
   { id: 0, label: "Todos los estatus" },
@@ -383,11 +464,21 @@ watch(
   { deep: true },
 );
 
+const fetchSimilarOffers = async () => {
+  if (!selectedOffer.value) return;
+  await jobOfferStore.getStaffSimilarOffers(
+    selectedOffer.value.id,
+    Number(similarThreshold.value) || 0.92,
+  );
+};
+
 const openReviewModal = (offer: JobOfferListItem) => {
   selectedOffer.value = offer;
   reviewStatus.value = "publicada";
   reviewComment.value = "";
+  similarThreshold.value = 0.92;
   reviewModalOpen.value = true;
+  fetchSimilarOffers();
 };
 
 const handleSubmitReview = async () => {
