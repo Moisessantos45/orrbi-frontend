@@ -110,16 +110,19 @@
                 </div>
               </div>
 
-              <div
-                class="flex shrink-0 flex-col items-center rounded-2xl border border-brand-accent/40 bg-accent-soft px-3 py-1.5 text-center"
+              <button
+                type="button"
+                class="flex shrink-0 flex-col items-center rounded-2xl border border-brand-accent/40 bg-accent-soft px-3 py-1.5 text-center transition-colors hover:border-brand-primary"
+                title="Ver por qué tienes este porcentaje de compatibilidad"
+                @click="openExplainModal(item)"
               >
                 <span class="text-sm font-extrabold leading-none text-brand-primary">
                   {{ scoreToPercent(item.matchScore) }}%
                 </span>
                 <span class="mt-0.5 text-[10px] font-semibold text-brand-accent">
-                  Match
+                  ¿Por qué?
                 </span>
-              </div>
+              </button>
             </div>
 
             <p class="mt-3 line-clamp-2 text-xs leading-relaxed text-ink-secondary">
@@ -249,6 +252,14 @@
       @close="applyModalOpen = false"
       @applied="handleApplied"
     />
+
+    <MatchExplainModal
+      :open="explainModalOpen"
+      :job-title="explainTargetTitle"
+      :loading="explainLoading"
+      :explanation="explanation"
+      @close="explainModalOpen = false"
+    />
   </div>
 </template>
 
@@ -273,11 +284,31 @@ const route = useRoute();
 const router = useRouter();
 const toast = useToast();
 const matchStore = useMatchStore();
-const { feed, feedPaginated, loading, actionLoading } = storeToRefs(matchStore);
+const {
+  feed,
+  feedPaginated,
+  explanation,
+  loading,
+  actionLoading,
+  explainLoading,
+} = storeToRefs(matchStore);
 
 const locating = ref(false);
 const applyModalOpen = ref(false);
 const applyTarget = reactive({ id: 0, title: "" });
+const explainModalOpen = ref(false);
+const explainTargetTitle = ref("");
+
+const openExplainModal = async (item: MatchFeedItem) => {
+  explainTargetTitle.value = item.title;
+  explainModalOpen.value = true;
+  const res = await matchStore.getMatchExplanation(item.id);
+  if (!res.isSuccess) {
+    toast.error(
+      res.getError?.msg || "No se pudo cargar el desglose de afinidad.",
+    );
+  }
+};
 
 const openApplyModal = (item: MatchFeedItem) => {
   applyTarget.id = item.id;

@@ -71,6 +71,58 @@ interface SuggestedCandidateItem {
   mandatorySkillsTotal: number;
 }
 
+interface MatchExplainSkills {
+  matchedMandatory: string[];
+  missingMandatory: string[];
+  matchedNiceToHave: string[];
+  missingNiceToHave: string[];
+}
+
+interface MatchExplainLanguage {
+  languageName: string;
+  requiredLevel: string;
+  candidateLevel: string;
+  meetsRequirement: boolean;
+}
+
+interface MatchExplainPreferences {
+  modalityMatch: boolean;
+  jobTypeMatch: boolean;
+  salaryMatch: boolean;
+  expectedSalary: number | null;
+  offerSalaryMin: number | null;
+  offerSalaryMax: number | null;
+}
+
+interface MatchExplanation {
+  vectorScore: number;
+  skillsScore: number;
+  languageScore: number;
+  preferenceScore: number;
+  matchScore: number;
+  audienceEligible: boolean;
+  skills: MatchExplainSkills;
+  languages: MatchExplainLanguage[];
+  preferences: MatchExplainPreferences;
+  highlights: string[];
+  gaps: string[];
+}
+
+interface SkillRecommendationItem {
+  skillId: number;
+  skillName: string;
+  category: string;
+  offersUnlocked: number;
+  mandatoryInOffers: number;
+  niceToHaveInOffers: number;
+  impactScore: number;
+}
+
+interface SkillRecommendationsResult {
+  analyzedOffers: number;
+  recommendations: SkillRecommendationItem[];
+}
+
 interface MatchFeedPagination extends Pagination {
   lat: number | null;
   lng: number | null;
@@ -84,11 +136,52 @@ const initialMatchFeedPagination: MatchFeedPagination = {
   radiusKm: 25,
 };
 
-export { initialMatchFeedPagination };
+const initialMatchExplanationState: MatchExplanation = {
+  vectorScore: 0,
+  skillsScore: 0,
+  languageScore: 0,
+  preferenceScore: 0,
+  matchScore: 0,
+  audienceEligible: true,
+  skills: {
+    matchedMandatory: [],
+    missingMandatory: [],
+    matchedNiceToHave: [],
+    missingNiceToHave: [],
+  },
+  languages: [],
+  preferences: {
+    modalityMatch: false,
+    jobTypeMatch: false,
+    salaryMatch: false,
+    expectedSalary: null,
+    offerSalaryMin: null,
+    offerSalaryMax: null,
+  },
+  highlights: [],
+  gaps: [],
+};
+
+const initialSkillRecommendationsState: SkillRecommendationsResult = {
+  analyzedOffers: 0,
+  recommendations: [],
+};
+
+export {
+  initialMatchExplanationState,
+  initialMatchFeedPagination,
+  initialSkillRecommendationsState,
+};
 export type {
+  MatchExplainLanguage,
+  MatchExplainPreferences,
+  MatchExplainSkills,
+  MatchExplanation,
   MatchFeedItem,
   MatchFeedPagination,
   MatchInteractionAction,
   SavedJobOfferItem,
+  SkillRecommendationItem,
+  SkillRecommendationsResult,
   SuggestedCandidateItem,
 };

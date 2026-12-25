@@ -40,6 +40,16 @@
 
         <div class="flex flex-wrap items-center gap-2">
           <button
+            v-if="authenticated && profileType === 'candidate'"
+            type="button"
+            class="ui-btn-secondary h-10 px-4 text-xs"
+            @click="openExplainModal"
+          >
+            <Sparkles class="size-4 text-brand-accent" :stroke-width="2" />
+            Mi compatibilidad
+          </button>
+
+          <button
             v-if="authenticated && profileType === 'candidate' && !currentOffer.hasApplied"
             type="button"
             class="ui-btn-secondary h-10 px-4 text-xs"
@@ -171,6 +181,14 @@
       @close="applyModalOpen = false"
       @applied="handleApplied"
     />
+
+    <MatchExplainModal
+      :open="explainModalOpen"
+      :job-title="currentOffer.title"
+      :loading="explainLoading"
+      :explanation="explanation"
+      @close="explainModalOpen = false"
+    />
   </div>
 </template>
 
@@ -180,6 +198,7 @@ import {
   Bookmark,
   BookmarkCheck,
   CheckCircle2,
+  Sparkles,
 } from "lucide-vue-next";
 import { useToast } from "vue-toastification";
 
@@ -197,10 +216,23 @@ const matchStore = useMatchStore();
 const { authenticated, profileType } = storeToRefs(authStore);
 const { currentOffer, offerSkills, offerLanguages, loading } =
   storeToRefs(jobOfferStore);
-const { saved, actionLoading } = storeToRefs(matchStore);
+const { saved, explanation, actionLoading, explainLoading } =
+  storeToRefs(matchStore);
 
 const applyModalOpen = ref(false);
+const explainModalOpen = ref(false);
 const pageReady = ref(false);
+
+const openExplainModal = async () => {
+  if (!currentOffer.value.id) return;
+  explainModalOpen.value = true;
+  const res = await matchStore.getMatchExplanation(currentOffer.value.id);
+  if (!res.isSuccess) {
+    toast.error(
+      res.getError?.msg || "No se pudo cargar el desglose de afinidad.",
+    );
+  }
+};
 
 const isOfferSaved = computed(() => {
   const id = Number(route.params.id);

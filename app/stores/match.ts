@@ -2,6 +2,8 @@ export const useMatchStore = defineStore("match", () => {
   const { exec, loading } = useApiResult();
   const { exec: execAction, loading: actionLoading } = useApiResult();
   const { exec: execSuggested, loading: suggestedLoading } = useApiResult();
+  const { exec: execExplain, loading: explainLoading } = useApiResult();
+  const { exec: execSkillRecs, loading: skillRecsLoading } = useApiResult();
 
   const feed = ref<MatchFeedItem[]>([]);
   const feedPaginated = reactive<MatchFeedPagination>(
@@ -15,6 +17,10 @@ export const useMatchStore = defineStore("match", () => {
   const suggestedPaginated = reactive<Pagination>(
     structuredClone(initialPaginationState),
   );
+  const explanation = ref<MatchExplanation | null>(null);
+  const skillRecommendations = ref<SkillRecommendationsResult>(
+    structuredClone(initialSkillRecommendationsState),
+  );
 
   const resetState = () => {
     feed.value = [];
@@ -23,6 +29,10 @@ export const useMatchStore = defineStore("match", () => {
     Object.assign(savedPaginated, structuredClone(initialPaginationState));
     suggestedCandidates.value = [];
     Object.assign(suggestedPaginated, structuredClone(initialPaginationState));
+    explanation.value = null;
+    skillRecommendations.value = structuredClone(
+      initialSkillRecommendationsState,
+    );
   };
 
   const getFeed = async () => {
@@ -142,6 +152,45 @@ export const useMatchStore = defineStore("match", () => {
     );
   };
 
+  const getMatchExplanation = async (jobOfferId: number) => {
+    explanation.value = null;
+    return await execExplain(
+      () => apiAuth.get(`/match/explain/${jobOfferId}`),
+      {
+        mapper(res) {
+          const extracted = res.data?.data ?? null;
+          if (!extracted) {
+            throw new Error("No se pudo obtener la explicación de afinidad.");
+          }
+          return mapperMatchExplanation(extracted);
+        },
+        onSuccess: (data) => {
+          explanation.value = data;
+        },
+        onError: (_) => {},
+      },
+    );
+  };
+
+  const getSkillRecommendations = async (limit = 10, sampleSize = 25) => {
+    return await execSkillRecs(
+      () =>
+        apiAuth.get("/match/skill-recommendations", {
+          params: { limit, sample_size: sampleSize },
+        }),
+      {
+        mapper(res) {
+          const extracted = res.data?.data ?? {};
+          return mapperSkillRecommendations(extracted);
+        },
+        onSuccess: (data) => {
+          skillRecommendations.value = data;
+        },
+        onError: (_) => {},
+      },
+    );
+  };
+
   return {
     feed,
     feedPaginated,
@@ -149,13 +198,19 @@ export const useMatchStore = defineStore("match", () => {
     savedPaginated,
     suggestedCandidates,
     suggestedPaginated,
+    explanation,
+    skillRecommendations,
     loading,
     actionLoading,
     suggestedLoading,
+    explainLoading,
+    skillRecsLoading,
     resetState,
     getFeed,
     getSaved,
     registerInteraction,
     getSuggestedCandidates,
+    getMatchExplanation,
+    getSkillRecommendations,
   };
 });
