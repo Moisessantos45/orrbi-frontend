@@ -12,6 +12,10 @@ interface CandidatePostulationItem {
   rating: number | null;
   acceptedAt: string;
   rejectedAt: string;
+  offerStatusName: string;
+  offerExpirationDate: string;
+  hasReviewed: boolean;
+  canReview: boolean;
   createdAt: string;
 }
 

@@ -96,7 +96,15 @@
             </div>
 
             <div class="mt-3 space-y-1.5 text-xs text-ink-muted">
-              <p>Postulado: {{ formatDateTime(item.createdAt) }}</p>
+              <p>
+                Postulado: {{ formatDateTime(item.createdAt) }}
+                <span v-if="item.offerStatusName" class="capitalize">
+                  · Vacante: {{ item.offerStatusName }}
+                </span>
+                <span v-if="item.offerExpirationDate">
+                  · Vence: {{ item.offerExpirationDate }}
+                </span>
+              </p>
               <p v-if="item.rating" class="font-semibold text-brand-primary">
                 Calificación de la empresa: {{ item.rating }} / 5
               </p>
@@ -133,7 +141,7 @@
                 Seguimiento
               </button>
               <button
-                v-if="canReview(item)"
+                v-if="item.canReview && !item.hasReviewed"
                 type="button"
                 class="ui-btn-secondary h-9 border-brand-accent/50 px-3 text-xs text-brand-primary hover:bg-accent-soft"
                 @click="openReviewModal(item)"
@@ -141,6 +149,13 @@
                 <Star class="size-3.5 text-brand-accent" :stroke-width="2" />
                 Evaluar
               </button>
+              <span
+                v-else-if="item.hasReviewed"
+                class="inline-flex h-9 items-center gap-1 rounded-xl border border-tag-emerald-border bg-tag-emerald-bg px-3 text-xs font-semibold text-tag-emerald-fg"
+              >
+                <CheckCircle2 class="size-3.5" :stroke-width="2" />
+                Evaluada
+              </span>
             </div>
 
             <button
@@ -185,7 +200,7 @@
 </template>
 
 <script setup lang="ts">
-import { ClipboardList, History, Star } from "lucide-vue-next";
+import { CheckCircle2, ClipboardList, History, Star } from "lucide-vue-next";
 import { useToast } from "vue-toastification";
 
 definePageMeta({
@@ -212,7 +227,6 @@ const logsModalOpen = ref(false);
 const selectedForLogs = ref<CandidatePostulationItem | null>(null);
 const reviewModalOpen = ref(false);
 const selectedForReview = ref<CandidatePostulationItem | null>(null);
-const reviewedIds = ref<number[]>([]);
 
 const statusFilterOptions: DropdownOption[] = [
   { id: 0, label: "Todos los estatus" },
@@ -227,20 +241,16 @@ const statusFilterOptions: DropdownOption[] = [
 const canWithdraw = (statusName: string) =>
   ["pendiente", "en_revision", "entrevista"].includes(statusName.toLowerCase());
 
-const canReview = (item: CandidatePostulationItem) => {
-  if (reviewedIds.value.includes(item.id)) return false;
-  const s = item.statusName.toLowerCase();
-  return s === "aceptada" || s === "rechazada";
-};
-
 const openReviewModal = (item: CandidatePostulationItem) => {
   selectedForReview.value = item;
   reviewModalOpen.value = true;
 };
 
 const handleReviewed = (postulationId: number) => {
-  if (!reviewedIds.value.includes(postulationId)) {
-    reviewedIds.value = [...reviewedIds.value, postulationId];
+  const target = myPostulations.value.find((item) => item.id === postulationId);
+  if (target) {
+    target.hasReviewed = true;
+    target.canReview = false;
   }
 };
 

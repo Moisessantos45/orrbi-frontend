@@ -15,6 +15,10 @@ const mapperCandidatePostulation = (
     rating: getNullableNumber(data.rating),
     acceptedAt: getString(data.accepted_at),
     rejectedAt: getString(data.rejected_at),
+    offerStatusName: getString(data.offer_status_name),
+    offerExpirationDate: formatDate(data.offer_expiration_date),
+    hasReviewed: getBoolean(data.has_reviewed),
+    canReview: getBoolean(data.can_review),
     createdAt: getString(data.created_at),
   };
 };
