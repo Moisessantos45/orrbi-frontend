@@ -2,6 +2,9 @@ export const usePostulationStore = defineStore("postulation", () => {
   const { exec, loading } = useApiResult();
   const { exec: execAction, loading: actionLoading } = useApiResult();
   const { exec: execLogs, loading: logsLoading } = useApiResult();
+  const { exec: execReview, loading: reviewLoading } = useApiResult();
+  const { exec: execTransparency, loading: transparencyLoading } =
+    useApiResult();
 
   const myPostulations = ref<CandidatePostulationItem[]>([]);
   const myPaginated = reactive<CandidatePostulationPagination>(
@@ -17,6 +20,7 @@ export const usePostulationStore = defineStore("postulation", () => {
   const logsPaginated = reactive<Pagination>(
     structuredClone(initialPaginationState),
   );
+  const companyTransparency = ref<CompanyTransparency | null>(null);
 
   const resetState = () => {
     myPostulations.value = [];
@@ -31,6 +35,7 @@ export const usePostulationStore = defineStore("postulation", () => {
     );
     statusLogs.value = [];
     Object.assign(logsPaginated, structuredClone(initialPaginationState));
+    companyTransparency.value = null;
   };
 
   const apply = async (jobOfferId: number, coverLetter: string) => {
@@ -177,6 +182,44 @@ export const usePostulationStore = defineStore("postulation", () => {
     );
   };
 
+  const submitPostulationReview = async (
+    id: number,
+    payload: PostulationReviewPayload,
+  ) => {
+    return await execReview(
+      () =>
+        apiAuth.post(
+          `/postulations/${id}/review`,
+          postulationReviewToJson(payload),
+        ),
+      {
+        mapper(res) {
+          const extracted = res.data?.data ?? {};
+          return mapperPostulationReview(extracted);
+        },
+        onSuccess: () => {},
+        onError: (_) => {},
+      },
+    );
+  };
+
+  const getCompanyTransparency = async (companyId: number) => {
+    companyTransparency.value = null;
+    return await execTransparency(
+      () => apiPublic.get(`/companies/${companyId}/transparency`),
+      {
+        mapper(res) {
+          const extracted = res.data?.data ?? {};
+          return mapperCompanyTransparency(extracted);
+        },
+        onSuccess: (data) => {
+          companyTransparency.value = data;
+        },
+        onError: (_) => {},
+      },
+    );
+  };
+
   return {
     myPostulations,
     myPaginated,
@@ -184,9 +227,12 @@ export const usePostulationStore = defineStore("postulation", () => {
     offerPaginated,
     statusLogs,
     logsPaginated,
+    companyTransparency,
     loading,
     actionLoading,
     logsLoading,
+    reviewLoading,
+    transparencyLoading,
     resetState,
     apply,
     getMyPostulations,
@@ -194,5 +240,7 @@ export const usePostulationStore = defineStore("postulation", () => {
     getJobOfferPostulations,
     updatePostulationStatus,
     getPostulationStatusLogs,
+    submitPostulationReview,
+    getCompanyTransparency,
   };
 });

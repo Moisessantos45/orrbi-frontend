@@ -289,6 +289,70 @@
           </div>
         </div>
 
+        <div class="rounded-2xl border border-border bg-canvas p-3.5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <ShieldCheck class="size-4 shrink-0 text-brand-primary" :stroke-width="2" />
+              <span class="text-xs font-semibold text-ink">
+                Viabilidad de la vacante
+              </span>
+            </div>
+
+            <span
+              v-if="viabilityReport"
+              class="rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize"
+              :class="viabilityStatusClass(viabilityReport.status)"
+            >
+              {{ Math.round(viabilityReport.finalScore) }}% ·
+              {{ viabilityReport.status.replace(/_/g, " ") }}
+            </span>
+          </div>
+
+          <div v-if="viabilityLoading" class="py-1 text-xs text-ink-muted">
+            Evaluando viabilidad y benchmark Top 20...
+          </div>
+
+          <div v-else-if="viabilityReport" class="space-y-2.5 text-xs">
+            <div class="grid grid-cols-2 gap-2">
+              <div class="rounded-xl border border-border bg-surface p-2.5">
+                <p class="text-[10px] text-ink-muted">Puntaje objetivo</p>
+                <p class="font-bold text-ink">
+                  {{ Math.round(viabilityReport.objectiveScore) }} / 100
+                </p>
+              </div>
+              <div class="rounded-xl border border-border bg-surface p-2.5">
+                <p class="text-[10px] text-ink-muted">Benchmark Top 20</p>
+                <p class="font-bold text-brand-primary">
+                  {{
+                    viabilityReport.vectorBenchmark?.benchmarkActive
+                      ? `${Math.round(viabilityReport.vectorBenchmark.vectorScore)}%`
+                      : "En recopilación"
+                  }}
+                </p>
+              </div>
+            </div>
+
+            <p
+              v-if="viabilityReport.vectorBenchmark?.benchmarkActive"
+              class="text-[11px] text-ink-muted"
+            >
+              Similitud mejores ({{ viabilityReport.vectorBenchmark.goodSampleCount }}):
+              <strong>{{ Math.round(viabilityReport.vectorBenchmark.similarityToBest * 100) }}%</strong>
+              · Peores ({{ viabilityReport.vectorBenchmark.badSampleCount }}):
+              <strong>{{ Math.round(viabilityReport.vectorBenchmark.similarityToWorst * 100) }}%</strong>
+            </p>
+
+            <div
+              v-if="viabilityReport.feedback.length > 0"
+              class="rounded-xl border border-tag-yellow-border bg-tag-yellow-bg/60 p-2.5 text-[11px] text-tag-yellow-fg space-y-0.5"
+            >
+              <p v-for="(tip, idx) in viabilityReport.feedback" :key="idx">
+                • {{ tip }}
+              </p>
+            </div>
+          </div>
+        </div>
+
         <div>
           <AtomsLabelAtom id="staffJobReviewStatus" label="Nuevo estatus" />
           <AtomsDynamicDropdown
@@ -369,7 +433,13 @@
 </template>
 
 <script setup lang="ts">
-import { AlertTriangle, Building2, Eye, History } from "lucide-vue-next";
+import {
+  AlertTriangle,
+  Building2,
+  Eye,
+  History,
+  ShieldCheck,
+} from "lucide-vue-next";
 import { useToast } from "vue-toastification";
 
 definePageMeta({
@@ -390,12 +460,14 @@ const {
   offerSkills,
   offerLanguages,
   similarOffers,
+  viabilityReport,
   approvalLogs,
   logsPagination,
   loading,
   subLoading,
   detailLoading: offerDetailLoading,
   similarLoading,
+  viabilityLoading,
 } = storeToRefs(jobOfferStore);
 const { companyDetail, detailLoading: companyDetailLoading } =
   storeToRefs(staffStore);
@@ -490,6 +562,17 @@ const fetchSimilarOffers = async () => {
   );
 };
 
+const viabilityStatusClass = (status: string) => {
+  const s = (status || "").toLowerCase();
+  if (s === "aprobable") {
+    return "border-tag-emerald-border bg-tag-emerald-bg text-tag-emerald-fg";
+  }
+  if (s === "requiere_mejoras") {
+    return "border-tag-yellow-border bg-tag-yellow-bg text-tag-yellow-fg";
+  }
+  return "border-tag-red-border bg-tag-red-bg text-tag-red-fg";
+};
+
 const openReviewModal = (offer: JobOfferListItem) => {
   selectedOffer.value = offer;
   reviewStatus.value = "publicada";
@@ -497,6 +580,7 @@ const openReviewModal = (offer: JobOfferListItem) => {
   similarThreshold.value = 0.92;
   reviewModalOpen.value = true;
   fetchSimilarOffers();
+  jobOfferStore.getStaffOfferViability(offer.id);
 };
 
 const handleSubmitReview = async () => {

@@ -63,8 +63,57 @@ const mapperPostulationStatusLog = (
   };
 };
 
+const postulationReviewToJson = (
+  payload: PostulationReviewPayload,
+): Record<string, unknown> => {
+  return {
+    clarity_rating: payload.clarityRating,
+    transparency_rating: payload.transparencyRating,
+    response_time_rating: payload.responseTimeRating,
+    feedback_rating: payload.feedbackRating,
+    comment: payload.comment.trim(),
+  };
+};
+
+const mapperPostulationReview = (
+  data: Record<string, unknown>,
+): PostulationReviewResult => {
+  return {
+    id: getNumber(data.id),
+    postulationId: getNumber(data.postulation_id),
+    clarityRating: getNumber(data.clarity_rating),
+    transparencyRating: getNumber(data.transparency_rating),
+    responseTimeRating: getNumber(data.response_time_rating),
+    feedbackRating: getNumber(data.feedback_rating),
+    overallScore: getNumber(data.overall_score),
+    comment: getString(data.comment),
+    createdAt: getString(data.created_at),
+  };
+};
+
+const mapperCompanyTransparency = (
+  data: Record<string, unknown>,
+): CompanyTransparency => {
+  return {
+    companyId: getNumber(data.company_id),
+    totalReviews: getNumber(data.total_reviews),
+    hasEnoughReviews: getBoolean(data.has_enough_reviews),
+    avgClarity: getNumber(data.avg_clarity),
+    avgTransparency: getNumber(data.avg_transparency),
+    avgResponseTime: getNumber(data.avg_response_time),
+    avgFeedback: getNumber(data.avg_feedback),
+    overallRating: getNumber(data.overall_rating),
+    totalPostulationsEvaluated: getNumber(data.total_postulations_evaluated),
+    responseRate: getNumber(data.response_rate),
+    avgResponseHours: getNumber(data.avg_response_hours),
+  };
+};
+
 export {
   mapperCandidatePostulation,
+  mapperCompanyTransparency,
   mapperJobOfferPostulation,
+  mapperPostulationReview,
   mapperPostulationStatusLog,
+  postulationReviewToJson,
 };

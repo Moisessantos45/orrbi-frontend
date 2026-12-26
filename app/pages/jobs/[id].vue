@@ -172,6 +172,12 @@
         <MoleculesLocationMapPicker :latitude="currentOffer.latitude" :longitude="currentOffer.longitude"
           :readonly="true" height="260px" />
       </div>
+
+      <CompanyTransparencyCard
+        v-if="currentOffer.company.id"
+        :loading="transparencyLoading"
+        :transparency="companyTransparency"
+      />
     </article>
 
     <PostulationApplyModal
@@ -212,12 +218,15 @@ const toast = useToast();
 const authStore = useAuthStore();
 const jobOfferStore = useJobOfferStore();
 const matchStore = useMatchStore();
+const postulationStore = usePostulationStore();
 
 const { authenticated, profileType } = storeToRefs(authStore);
 const { currentOffer, offerSkills, offerLanguages, loading } =
   storeToRefs(jobOfferStore);
 const { saved, explanation, actionLoading, explainLoading } =
   storeToRefs(matchStore);
+const { companyTransparency, transparencyLoading } =
+  storeToRefs(postulationStore);
 
 const applyModalOpen = ref(false);
 const explainModalOpen = ref(false);
@@ -295,6 +304,9 @@ onMounted(async () => {
     jobOfferStore.getOfferSkills(id),
     jobOfferStore.getOfferLanguages(id),
   ]);
+  if (currentOffer.value.company.id) {
+    postulationStore.getCompanyTransparency(currentOffer.value.company.id);
+  }
   pageReady.value = true;
   if (
     authenticated.value &&

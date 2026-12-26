@@ -36,6 +36,33 @@ interface SimilarJobOfferItem {
   createdAt: string;
 }
 
+interface JobOfferViabilityCheck {
+  key: string;
+  label: string;
+  passed: boolean;
+  points: number;
+  maxPoints: number;
+  message: string;
+}
+
+interface JobOfferVectorBenchmark {
+  benchmarkActive: boolean;
+  goodSampleCount: number;
+  badSampleCount: number;
+  similarityToBest: number;
+  similarityToWorst: number;
+  vectorScore: number;
+}
+
+interface JobOfferViabilityReport {
+  objectiveScore: number;
+  finalScore: number;
+  status: string;
+  checks: JobOfferViabilityCheck[];
+  feedback: string[];
+  vectorBenchmark: JobOfferVectorBenchmark | null;
+}
+
 interface JobOfferLanguage {
   id: number;
   languageId: number;
@@ -245,6 +272,9 @@ export type {
   JobOfferListItem,
   JobOfferPagination,
   JobOfferSkill,
+  JobOfferVectorBenchmark,
+  JobOfferViabilityCheck,
+  JobOfferViabilityReport,
   SimilarJobOfferItem,
   SuggestedJobSkill,
   SuggestSkillsPayload,

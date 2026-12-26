@@ -209,6 +209,52 @@ const mapperSimilarJobOffer = (
   };
 };
 
+const mapperJobOfferViability = (
+  data: Record<string, unknown>,
+): JobOfferViabilityReport => {
+  const rawChecks = Array.isArray(data.checks) ? data.checks : [];
+  const rawFeedback = Array.isArray(data.feedback) ? data.feedback : [];
+  const rawBench =
+    data.vector_benchmark && typeof data.vector_benchmark === "object"
+      ? (data.vector_benchmark as Record<string, unknown>)
+      : null;
+
+  const objectiveScore = getNumber(
+    data.objective_score ?? data.score ?? data.final_score,
+  );
+  const finalScore = getNumber(data.final_score ?? objectiveScore);
+
+  return {
+    objectiveScore,
+    finalScore,
+    status: getString(data.status),
+    checks: rawChecks.map((item, idx) => {
+      const obj = (item ?? {}) as Record<string, unknown>;
+      return {
+        key: getString(obj.key || obj.code || `check-${idx}`),
+        label: getString(obj.label || obj.name || obj.criterion),
+        passed: getBoolean(obj.passed ?? obj.ok),
+        points: getNumber(obj.points ?? obj.score),
+        maxPoints: getNumber(obj.max_points ?? obj.max_score),
+        message: getString(obj.message || obj.detail),
+      };
+    }),
+    feedback: rawFeedback
+      .map((entry) => (typeof entry === "string" ? entry.trim() : ""))
+      .filter(Boolean),
+    vectorBenchmark: rawBench
+      ? {
+          benchmarkActive: getBoolean(rawBench.benchmark_active),
+          goodSampleCount: getNumber(rawBench.good_sample_count),
+          badSampleCount: getNumber(rawBench.bad_sample_count),
+          similarityToBest: getNumber(rawBench.similarity_to_best),
+          similarityToWorst: getNumber(rawBench.similarity_to_worst),
+          vectorScore: getNumber(rawBench.vector_score),
+        }
+      : null,
+  };
+};
+
 export {
   jobOfferToJson,
   mapperJobOfferApprovalLog,
@@ -216,6 +262,7 @@ export {
   mapperJobOfferLanguage,
   mapperJobOfferListItem,
   mapperJobOfferSkill,
+  mapperJobOfferViability,
   mapperSimilarJobOffer,
   mapperSuggestedJobSkill,
   suggestSkillsToJson,

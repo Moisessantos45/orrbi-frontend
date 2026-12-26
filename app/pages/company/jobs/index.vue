@@ -448,6 +448,89 @@
             placeholder="Prestaciones de ley y horario flexible"
             class-name="sm:col-span-2"
           />
+
+          <div class="sm:col-span-2 rounded-2xl border border-border bg-canvas p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p class="text-xs font-semibold text-ink">
+                  Evaluador de viabilidad (calidad del anuncio)
+                </p>
+                <p class="text-[11px] text-ink-muted">
+                  Verifica salario, descripción, responsabilidades y beneficios antes de publicar para evitar rechazo automático.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                class="ui-btn-secondary h-8 px-3 text-xs disabled:opacity-50"
+                :disabled="viabilityLoading"
+                @click="handleEvaluateOffer"
+              >
+                <ShieldCheck class="size-3.5 text-brand-primary" :stroke-width="2" />
+                <span>{{
+                  viabilityLoading ? "Evaluando..." : "Evaluar viabilidad"
+                }}</span>
+              </button>
+            </div>
+
+            <div v-if="evaluateReport" class="space-y-3 border-t border-border pt-3 text-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-lg font-extrabold text-brand-primary">
+                    {{ Math.round(evaluateReport.finalScore) }}%
+                  </span>
+                  <span
+                    class="rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize"
+                    :class="viabilityStatusClass(evaluateReport.status)"
+                  >
+                    {{ evaluateReport.status.replace(/_/g, " ") || "evaluado" }}
+                  </span>
+                </div>
+                <span class="text-[11px] text-ink-muted">
+                  Puntaje objetivo: {{ Math.round(evaluateReport.objectiveScore) }}/100
+                </span>
+              </div>
+
+              <div class="h-2 w-full overflow-hidden rounded-full bg-surface">
+                <div
+                  class="h-full rounded-full transition-all duration-300"
+                  :class="viabilityBarClass(evaluateReport.finalScore)"
+                  :style="{ width: `${Math.min(100, Math.max(0, evaluateReport.finalScore))}%` }"
+                />
+              </div>
+
+              <div
+                v-if="evaluateReport.checks.length > 0"
+                class="grid grid-cols-1 gap-1.5 sm:grid-cols-2"
+              >
+                <div
+                  v-for="check in evaluateReport.checks"
+                  :key="check.key"
+                  class="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface px-2.5 py-1.5 text-[11px]"
+                >
+                  <span class="truncate text-ink-secondary">{{ check.label }}</span>
+                  <span
+                    class="shrink-0 font-bold"
+                    :class="check.passed ? 'text-tag-emerald-fg' : 'text-tag-red-fg'"
+                  >
+                    {{ check.points }}/{{ check.maxPoints }}
+                  </span>
+                </div>
+              </div>
+
+              <div
+                v-if="evaluateReport.feedback.length > 0"
+                class="rounded-xl border border-tag-yellow-border bg-tag-yellow-bg/60 p-3 text-[11px] text-tag-yellow-fg space-y-1"
+              >
+                <p class="font-semibold">Sugerencias de mejora:</p>
+                <ul class="space-y-0.5">
+                  <li v-for="(tip, idx) in evaluateReport.feedback" :key="idx">
+                    • {{ tip }}
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </MoleculesBaseModal>
@@ -669,7 +752,14 @@
 </template>
 
 <script setup lang="ts">
-import { History, Pencil, Plus, Sparkles, X } from "lucide-vue-next";
+import {
+  History,
+  Pencil,
+  Plus,
+  ShieldCheck,
+  Sparkles,
+  X,
+} from "lucide-vue-next";
 import { useToast } from "vue-toastification";
 
 definePageMeta({
@@ -693,11 +783,13 @@ const {
   offerSkills,
   offerLanguages,
   suggestedSkills,
+  evaluateReport,
   approvalLogs,
   logsPagination,
   loading,
   subLoading,
   suggestLoading,
+  viabilityLoading,
 } = storeToRefs(jobOfferStore);
 const {
   jobModalities,
@@ -860,7 +952,52 @@ const openCreateModal = () => {
   latitudeInput.value = "";
   longitudeInput.value = "";
   draftSkills.value = [];
+  evaluateReport.value = null;
   formModalOpen.value = true;
+};
+
+const viabilityStatusClass = (status: string) => {
+  const s = (status || "").toLowerCase();
+  if (s === "aprobable") {
+    return "border-tag-emerald-border bg-tag-emerald-bg text-tag-emerald-fg";
+  }
+  if (s === "requiere_mejoras") {
+    return "border-tag-yellow-border bg-tag-yellow-bg text-tag-yellow-fg";
+  }
+  return "border-tag-red-border bg-tag-red-bg text-tag-red-fg";
+};
+
+const viabilityBarClass = (score: number) => {
+  if (score >= 70) return "bg-tag-emerald-fg";
+  if (score >= 40) return "bg-brand-accent";
+  return "bg-tag-red-fg";
+};
+
+const buildCurrentFormPayload = (): JobOfferFormPayload => {
+  const payload: JobOfferFormPayload = {
+    ...JSON.parse(JSON.stringify(toRaw(form))),
+    salaryMin: salaryMinInput.value !== "" ? Number(salaryMinInput.value) : null,
+    salaryMax: salaryMaxInput.value !== "" ? Number(salaryMaxInput.value) : null,
+    vacancies: Number(vacanciesInput.value) || 1,
+    latitude: latitudeInput.value !== "" ? Number(latitudeInput.value) : null,
+    longitude: longitudeInput.value !== "" ? Number(longitudeInput.value) : null,
+  };
+
+  if (!editingOfferId.value && draftSkills.value.length > 0) {
+    payload.skills = draftSkills.value.map((s) => ({
+      skillId: s.skillId,
+      isMandatory: s.isMandatory,
+    }));
+  }
+
+  return payload;
+};
+
+const handleEvaluateOffer = async () => {
+  const res = await jobOfferStore.evaluateJobOffer(buildCurrentFormPayload());
+  if (!res.isSuccess) {
+    toast.error(res.getError?.msg || "No se pudo evaluar la viabilidad.");
+  }
 };
 
 const handleSuggestSkills = async () => {
@@ -948,6 +1085,7 @@ const openEditModal = async (offer: JobOfferListItem) => {
   vacanciesInput.value = d.vacancies || 1;
   latitudeInput.value = d.latitude ?? "";
   longitudeInput.value = d.longitude ?? "";
+  evaluateReport.value = null;
   formModalOpen.value = true;
 };
 

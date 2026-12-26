@@ -51,6 +51,40 @@ interface PostulationStatusLog {
   createdAt: string;
 }
 
+interface PostulationReviewPayload {
+  clarityRating: number;
+  transparencyRating: number;
+  responseTimeRating: number;
+  feedbackRating: number;
+  comment: string;
+}
+
+interface PostulationReviewResult {
+  id: number;
+  postulationId: number;
+  clarityRating: number;
+  transparencyRating: number;
+  responseTimeRating: number;
+  feedbackRating: number;
+  overallScore: number;
+  comment: string;
+  createdAt: string;
+}
+
+interface CompanyTransparency {
+  companyId: number;
+  totalReviews: number;
+  hasEnoughReviews: boolean;
+  avgClarity: number;
+  avgTransparency: number;
+  avgResponseTime: number;
+  avgFeedback: number;
+  overallRating: number;
+  totalPostulationsEvaluated: number;
+  responseRate: number;
+  avgResponseHours: number;
+}
+
 interface CandidatePostulationPagination extends Pagination {
   statusId: number;
 }
@@ -75,15 +109,42 @@ const initialJobOfferPostulationPagination: JobOfferPostulationPagination = {
   sort: "recent",
 };
 
+const initialPostulationReviewPayload: PostulationReviewPayload = {
+  clarityRating: 5,
+  transparencyRating: 5,
+  responseTimeRating: 5,
+  feedbackRating: 5,
+  comment: "",
+};
+
+const initialCompanyTransparencyState: CompanyTransparency = {
+  companyId: 0,
+  totalReviews: 0,
+  hasEnoughReviews: false,
+  avgClarity: 0,
+  avgTransparency: 0,
+  avgResponseTime: 0,
+  avgFeedback: 0,
+  overallRating: 0,
+  totalPostulationsEvaluated: 0,
+  responseRate: 0,
+  avgResponseHours: 0,
+};
+
 export {
   initialCandidatePostulationPagination,
+  initialCompanyTransparencyState,
   initialJobOfferPostulationPagination,
+  initialPostulationReviewPayload,
 };
 export type {
   CandidatePostulationItem,
   CandidatePostulationPagination,
+  CompanyTransparency,
   JobOfferPostulationItem,
   JobOfferPostulationPagination,
+  PostulationReviewPayload,
+  PostulationReviewResult,
   PostulationSort,
   PostulationStatusLog,
 };

@@ -117,7 +117,7 @@
           </div>
 
           <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3.5">
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <NuxtLink
                 :to="`/jobs/${item.jobOfferId}`"
                 class="ui-btn-secondary h-9 px-3.5 text-xs"
@@ -131,6 +131,15 @@
               >
                 <History class="size-3.5" :stroke-width="1.8" />
                 Seguimiento
+              </button>
+              <button
+                v-if="canReview(item)"
+                type="button"
+                class="ui-btn-secondary h-9 border-brand-accent/50 px-3 text-xs text-brand-primary hover:bg-accent-soft"
+                @click="openReviewModal(item)"
+              >
+                <Star class="size-3.5 text-brand-accent" :stroke-width="2" />
+                Evaluar
               </button>
             </div>
 
@@ -164,11 +173,19 @@
       @close="logsModalOpen = false"
       @change-page="changeLogsPage"
     />
+
+    <PostulationReviewModal
+      :open="reviewModalOpen"
+      :postulation-id="selectedForReview?.id ?? 0"
+      :job-title="selectedForReview?.jobOfferTitle || ''"
+      @close="reviewModalOpen = false"
+      @reviewed="handleReviewed"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ClipboardList, History } from "lucide-vue-next";
+import { ClipboardList, History, Star } from "lucide-vue-next";
 import { useToast } from "vue-toastification";
 
 definePageMeta({
@@ -193,6 +210,9 @@ const {
 
 const logsModalOpen = ref(false);
 const selectedForLogs = ref<CandidatePostulationItem | null>(null);
+const reviewModalOpen = ref(false);
+const selectedForReview = ref<CandidatePostulationItem | null>(null);
+const reviewedIds = ref<number[]>([]);
 
 const statusFilterOptions: DropdownOption[] = [
   { id: 0, label: "Todos los estatus" },
@@ -206,6 +226,23 @@ const statusFilterOptions: DropdownOption[] = [
 
 const canWithdraw = (statusName: string) =>
   ["pendiente", "en_revision", "entrevista"].includes(statusName.toLowerCase());
+
+const canReview = (item: CandidatePostulationItem) => {
+  if (reviewedIds.value.includes(item.id)) return false;
+  const s = item.statusName.toLowerCase();
+  return s === "aceptada" || s === "rechazada";
+};
+
+const openReviewModal = (item: CandidatePostulationItem) => {
+  selectedForReview.value = item;
+  reviewModalOpen.value = true;
+};
+
+const handleReviewed = (postulationId: number) => {
+  if (!reviewedIds.value.includes(postulationId)) {
+    reviewedIds.value = [...reviewedIds.value, postulationId];
+  }
+};
 
 const statusBadgeClass = (statusName: string) => {
   const s = statusName.toLowerCase();

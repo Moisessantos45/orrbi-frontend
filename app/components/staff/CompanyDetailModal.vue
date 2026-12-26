@@ -220,6 +220,12 @@
           {{ company.reviewNotes }}
         </p>
       </div>
+
+      <CompanyTransparencyCard
+        v-if="company.id"
+        :loading="transparencyLoading"
+        :transparency="companyTransparency"
+      />
     </div>
   </MoleculesBaseModal>
 </template>
@@ -236,6 +242,19 @@ const props = defineProps<{
 const emit = defineEmits<{
   close: [];
 }>();
+
+const postulationStore = usePostulationStore();
+const { companyTransparency, transparencyLoading } =
+  storeToRefs(postulationStore);
+
+watch(
+  () => [props.open, props.company?.id] as const,
+  ([isOpen, companyId]) => {
+    if (isOpen && companyId) {
+      postulationStore.getCompanyTransparency(companyId);
+    }
+  },
+);
 
 const fullStreetAddress = computed(() => {
   if (!props.company) return "";
