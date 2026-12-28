@@ -10,6 +10,7 @@ const authMapper = (data: Record<string, unknown>): Auth => {
     emailConfirmed: getBoolean(data.email_confirmed),
     agreed: getBoolean(data.agreed),
     active: getBoolean(data.active, true),
+    isDemo: getBoolean(data.is_demo, false),
     token: getString(data.token),
     createdAt: getString(data.created_at),
     updatedAt: getString(data.updated_at),

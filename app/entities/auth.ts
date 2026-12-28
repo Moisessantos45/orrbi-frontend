@@ -9,6 +9,7 @@ interface Auth {
   emailConfirmed: boolean;
   agreed: boolean;
   active: boolean;
+  isDemo: boolean;
   token: string;
   createdAt: string;
   updatedAt: string;
@@ -30,6 +31,7 @@ const initialAuthState: Auth = {
   emailConfirmed: false,
   agreed: false,
   active: true,
+  isDemo: false,
   token: "",
   createdAt: "",
   updatedAt: "",
