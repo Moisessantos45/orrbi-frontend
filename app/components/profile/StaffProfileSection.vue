@@ -1,5 +1,7 @@
 <template>
   <div class="space-y-6">
+    <MoleculesDemoAccountBanner v-if="isDemoAccount" />
+
     <div
       class="flex flex-col items-center rounded-2xl border border-border bg-canvas p-6 text-center"
     >
@@ -24,12 +26,14 @@
           class="ui-btn-primary absolute bottom-0 right-0 size-8 p-0"
           :class="{
             'pointer-events-none cursor-not-allowed opacity-50':
-              subLoading || !hasProfileId,
+              subLoading || !hasProfileId || isDemoAccount,
           }"
           :title="
-            !hasProfileId
-              ? 'Completa tu perfil para subir una foto'
-              : 'Cambiar foto de perfil'
+            isDemoAccount
+              ? 'Cuenta demo protegida'
+              : !hasProfileId
+                ? 'Completa tu perfil para subir una foto'
+                : 'Cambiar foto de perfil'
           "
         >
           <Camera class="size-3.5" :stroke-width="1.75" />
@@ -37,7 +41,7 @@
             type="file"
             accept="image/jpeg,image/png,image/webp"
             class="hidden"
-            :disabled="subLoading || !hasProfileId"
+            :disabled="subLoading || !hasProfileId || isDemoAccount"
             @change="handleAvatarChange"
           />
         </label>
@@ -133,7 +137,7 @@
         <button
           type="submit"
           class="ui-btn-primary h-10 px-6 text-xs disabled:opacity-60"
-          :disabled="loading"
+          :disabled="loading || isDemoAccount"
         >
           {{ loading ? "Guardando..." : "Guardar cambios" }}
         </button>
@@ -151,7 +155,7 @@ const authStore = useAuthStore();
 const staffStore = useStaffStore();
 const catalogStore = useCatalogStore();
 
-const { authData, currentRoleName } = storeToRefs(authStore);
+const { authData, currentRoleName, isDemoAccount } = storeToRefs(authStore);
 const { profile, loading, subLoading } = storeToRefs(staffStore);
 const { positions, campuses } = storeToRefs(catalogStore);
 

@@ -1,5 +1,7 @@
 <template>
   <div class="space-y-6">
+    <MoleculesDemoAccountBanner v-if="isDemoAccount" />
+
     <div
       v-if="isFirstSetup"
       class="flex items-start gap-3 rounded-2xl border border-brand-accent/30 bg-accent-soft p-4"
@@ -439,7 +441,7 @@
         <button
           type="submit"
           class="ui-btn-primary h-10 px-6 text-xs disabled:opacity-60"
-          :disabled="loading"
+          :disabled="loading || (!isFirstSetup && isDemoAccount)"
         >
           {{
             loading
@@ -742,7 +744,7 @@ const authStore = useAuthStore();
 const candidateStore = useCandidateStore();
 const catalogStore = useCatalogStore();
 
-const { authData, currentRoleName, isAcademicRequired } =
+const { authData, currentRoleName, isAcademicRequired, isDemoAccount } =
   storeToRefs(authStore);
 const { profile, skills, languages, trajectories, loading, subLoading } =
   storeToRefs(candidateStore);

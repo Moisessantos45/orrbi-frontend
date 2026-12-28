@@ -65,6 +65,9 @@ export default defineNuxtConfig({
         process.env.NUXT_PUBLIC_API_BASE || "http://localhost:4113/api/v1",
       apiBaseAuth:
         process.env.NUXT_PUBLIC_API_AUTH_BASE || "http://localhost:4113/api/v1",
+      demoEmailDomains:
+        process.env.NUXT_PUBLIC_DEMO_EMAIL_DOMAINS ||
+        "@demo.orrbi.local,@orrbi.test",
     },
   },
 })

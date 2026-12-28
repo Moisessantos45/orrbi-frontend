@@ -1,5 +1,10 @@
 <template>
   <div class="space-y-6">
+    <MoleculesDemoAccountBanner
+      v-if="isDemoAccount"
+      message="Por seguridad, el cambio de contraseña y la configuración de 2FA están deshabilitados en cuentas de demostración."
+    />
+
     <form
       class="space-y-4 rounded-2xl border border-border bg-canvas p-6"
       @submit.prevent="handleUpdatePassword"
@@ -39,7 +44,7 @@
         <button
           type="submit"
           class="ui-btn-primary h-9 px-5 text-xs disabled:opacity-60"
-          :disabled="passwordLoading"
+          :disabled="passwordLoading || isDemoAccount"
         >
           {{ passwordLoading ? "Actualizando..." : "Actualizar contraseña" }}
         </button>
@@ -86,7 +91,7 @@
           <button
             type="button"
             class="ui-btn-primary h-9 shrink-0 px-4 text-xs disabled:opacity-60"
-            :disabled="twoFactorLoading"
+            :disabled="twoFactorLoading || isDemoAccount"
             @click="handleEnableTwoFactor"
           >
             {{ twoFactorLoading ? "Generando..." : "Configurar 2FA" }}
@@ -174,7 +179,7 @@
           <button
             type="submit"
             class="ui-btn-secondary h-9 border-tag-red-border px-4 text-xs font-semibold text-tag-red-fg hover:bg-tag-red-bg disabled:opacity-60"
-            :disabled="twoFactorLoading"
+            :disabled="twoFactorLoading || isDemoAccount"
           >
             {{ twoFactorLoading ? "Desactivando..." : "Desactivar 2FA" }}
           </button>
@@ -190,7 +195,7 @@ import { useToast } from "vue-toastification";
 
 const toast = useToast();
 const authStore = useAuthStore();
-const { authData, totpData } = storeToRefs(authStore);
+const { authData, totpData, isDemoAccount } = storeToRefs(authStore);
 
 const currentPassword = ref("");
 const newPassword = ref("");

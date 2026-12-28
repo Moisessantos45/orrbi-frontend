@@ -1,5 +1,7 @@
 <template>
   <div class="space-y-6">
+    <MoleculesDemoAccountBanner v-if="isDemoAccount" />
+
     <div
       v-if="isFirstSetup"
       class="flex items-start gap-3 rounded-2xl border border-brand-accent/30 bg-accent-soft p-4"
@@ -46,12 +48,14 @@
           class="ui-btn-primary absolute -bottom-1 -right-1 size-8 p-0"
           :class="{
             'pointer-events-none cursor-not-allowed opacity-50':
-              subLoading || !hasProfileId,
+              subLoading || !hasProfileId || isDemoAccount,
           }"
           :title="
-            !hasProfileId
-              ? 'Completa el perfil de tu empresa para subir un logotipo'
-              : 'Cambiar logotipo'
+            isDemoAccount
+              ? 'Cuenta demo protegida'
+              : !hasProfileId
+                ? 'Completa el perfil de tu empresa para subir un logotipo'
+                : 'Cambiar logotipo'
           "
         >
           <Camera class="size-3.5" :stroke-width="1.75" />
@@ -59,7 +63,7 @@
             type="file"
             accept="image/jpeg,image/png,image/webp"
             class="hidden"
-            :disabled="subLoading || !hasProfileId"
+            :disabled="subLoading || !hasProfileId || isDemoAccount"
             @change="handleLogoChange"
           />
         </label>
@@ -395,7 +399,7 @@
         <button
           type="submit"
           class="ui-btn-primary h-10 px-6 text-xs disabled:opacity-60"
-          :disabled="loading"
+          :disabled="loading || (!isFirstSetup && isDemoAccount)"
         >
           {{
             loading
@@ -419,7 +423,7 @@ const authStore = useAuthStore();
 const companyStore = useCompanyStore();
 const catalogStore = useCatalogStore();
 
-const { authData } = storeToRefs(authStore);
+const { authData, isDemoAccount } = storeToRefs(authStore);
 const { profile, loading, subLoading } = storeToRefs(companyStore);
 const {
   countries,

@@ -131,6 +131,23 @@ export const useAuthStore = defineStore("auth", () => {
       currentRoleName.value === "graduate",
   );
 
+  const isDemoAccount = computed(() => {
+    const email = (authData.value.email || "").trim().toLowerCase();
+    if (!email) return false;
+    const rawDomains = String(
+      useRuntimeConfig().public.demoEmailDomains || "",
+    ).trim();
+    if (!rawDomains) return false;
+    const lowerRaw = rawDomains.toLowerCase();
+    if (lowerRaw === "off" || lowerRaw === "none") return false;
+    const suffixes = rawDomains
+      .split(",")
+      .map((d) => d.trim().toLowerCase())
+      .filter(Boolean)
+      .map((d) => (d.startsWith("@") ? d : `@${d}`));
+    return suffixes.some((suffix) => email.endsWith(suffix));
+  });
+
   const defaultHomeRoute = computed(() => {
     const incomplete =
       authData.value.fullProfile === false && profileType.value !== "staff";
@@ -613,6 +630,7 @@ export const useAuthStore = defineStore("auth", () => {
     currentRoleName,
     profileType,
     isAcademicRequired,
+    isDemoAccount,
     defaultHomeRoute,
     loading,
     rolesLoading,
