@@ -152,14 +152,13 @@
       >
         No hay datos en el rango de fechas seleccionado.
       </div>
-      <ClientOnly v-else>
-        <apexchart
-          type="area"
-          height="320"
-          :options="trendsChartOptions"
-          :series="trendsSeries"
-        />
-      </ClientOnly>
+      <AtomsLazyApexChart
+        v-else
+        type="area"
+        height="320"
+        :options="trendsChartOptions"
+        :series="trendsSeries"
+      />
     </div>
 
     <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
@@ -171,14 +170,13 @@
         >
           Sin datos registrados.
         </div>
-        <ClientOnly v-else>
-          <apexchart
-            type="donut"
-            height="270"
-            :options="buildDonutOptions(staffOverview.companiesByStatus)"
-            :series="staffOverview.companiesByStatus.map((i) => i.count)"
-          />
-        </ClientOnly>
+        <AtomsLazyApexChart
+          v-else
+          type="donut"
+          height="270"
+          :options="buildDonutOptions(staffOverview.companiesByStatus)"
+          :series="staffOverview.companiesByStatus.map((i) => i.count)"
+        />
       </div>
 
       <div class="ui-workspace-card space-y-3 p-5">
@@ -189,14 +187,13 @@
         >
           Sin datos registrados.
         </div>
-        <ClientOnly v-else>
-          <apexchart
-            type="donut"
-            height="270"
-            :options="buildDonutOptions(staffOverview.offersByStatus)"
-            :series="staffOverview.offersByStatus.map((i) => i.count)"
-          />
-        </ClientOnly>
+        <AtomsLazyApexChart
+          v-else
+          type="donut"
+          height="270"
+          :options="buildDonutOptions(staffOverview.offersByStatus)"
+          :series="staffOverview.offersByStatus.map((i) => i.count)"
+        />
       </div>
 
       <div class="ui-workspace-card space-y-3 p-5">
@@ -207,14 +204,13 @@
         >
           Sin datos registrados.
         </div>
-        <ClientOnly v-else>
-          <apexchart
-            type="donut"
-            height="270"
-            :options="buildDonutOptions(staffOverview.postulationsByStatus)"
-            :series="staffOverview.postulationsByStatus.map((i) => i.count)"
-          />
-        </ClientOnly>
+        <AtomsLazyApexChart
+          v-else
+          type="donut"
+          height="270"
+          :options="buildDonutOptions(staffOverview.postulationsByStatus)"
+          :series="staffOverview.postulationsByStatus.map((i) => i.count)"
+        />
       </div>
 
       <div class="ui-workspace-card space-y-3 p-5">
@@ -225,14 +221,13 @@
         >
           Sin datos registrados.
         </div>
-        <ClientOnly v-else>
-          <apexchart
-            type="donut"
-            height="270"
-            :options="buildDonutOptions(staffOverview.candidatesByType)"
-            :series="staffOverview.candidatesByType.map((i) => i.count)"
-          />
-        </ClientOnly>
+        <AtomsLazyApexChart
+          v-else
+          type="donut"
+          height="270"
+          :options="buildDonutOptions(staffOverview.candidatesByType)"
+          :series="staffOverview.candidatesByType.map((i) => i.count)"
+        />
       </div>
     </div>
 
@@ -296,14 +291,13 @@
       >
         No se encontraron habilidades registradas para estos filtros.
       </div>
-      <ClientOnly v-else>
-        <apexchart
-          type="bar"
-          height="360"
-          :options="skillsGapChartOptions"
-          :series="skillsGapSeries"
-        />
-      </ClientOnly>
+      <AtomsLazyApexChart
+        v-else
+        type="bar"
+        height="360"
+        :options="skillsGapChartOptions"
+        :series="skillsGapSeries"
+      />
     </div>
 
     <div class="ui-workspace-card space-y-4 p-5">
@@ -339,14 +333,13 @@
       >
         No hay vacantes con información salarial suficiente.
       </div>
-      <ClientOnly v-else>
-        <apexchart
-          type="bar"
-          height="320"
-          :options="salariesChartOptions"
-          :series="salariesSeries"
-        />
-      </ClientOnly>
+      <AtomsLazyApexChart
+        v-else
+        type="bar"
+        height="320"
+        :options="salariesChartOptions"
+        :series="salariesSeries"
+      />
     </div>
 
     <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
@@ -366,14 +359,13 @@
         >
           Sin registros geográficos disponibles.
         </div>
-        <ClientOnly v-else>
-          <apexchart
-            type="bar"
-            height="340"
-            :options="geoChartOptions"
-            :series="geoSeries"
-          />
-        </ClientOnly>
+        <AtomsLazyApexChart
+          v-else
+          type="bar"
+          height="340"
+          :options="geoChartOptions"
+          :series="geoSeries"
+        />
       </div>
 
       <div class="ui-workspace-card space-y-3 p-5">

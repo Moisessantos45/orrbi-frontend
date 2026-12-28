@@ -6,6 +6,7 @@ export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
     devtools: { enabled: true },
   ssr: false,
+  spaLoadingTemplate: "spa-loading-template.html",
   vite: {
     plugins: [tailwindcss()],
     build: {
@@ -17,18 +18,23 @@ export default defineNuxtConfig({
           codeSplitting: {
             groups: [
               {
-                name: "lucide",
-                test: /lucide-vue-next/,
-                priority: 25,
+                name: "apexcharts",
+                test: /[/\\]node_modules[/\\](apexcharts|vue3-apexcharts|apex-commons)[/\\]/,
+                priority: 35,
               },
-                            {
+              {
                 name: "leaflet",
-                test: /leaflet/,
+                test: /[/\\]node_modules[/\\](leaflet|@vue-leaflet)[/\\]/,
                 priority: 30,
               },
               {
+                name: "lucide",
+                test: /[/\\]node_modules[/\\]lucide-vue-next[/\\]/,
+                priority: 25,
+              },
+              {
                 name: "vue-vendor",
-                test: /[/\\]node_modules[/\\](@vue|vue|vue-router|pinia|@pinia)/,
+                test: /[/\\]node_modules[/\\](@vue|vue|vue-router|pinia|@pinia)[/\\]/,
                 priority: 20,
               },
               {

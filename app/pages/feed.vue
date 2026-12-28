@@ -46,9 +46,12 @@
     </div>
 
     <div class="ui-workspace-card space-y-4 p-5">
-      <div v-if="loading" class="py-12 text-center text-xs text-ink-muted">
-        Calculando recomendaciones...
-      </div>
+      <MoleculesListSkeleton
+        v-if="loading && feed.length === 0"
+        variant="cards"
+        :count="4"
+        :columns="2"
+      />
 
       <div
         v-else-if="feed.length === 0"
@@ -91,6 +94,8 @@
                     v-if="item.companyLogoUrl"
                     :src="item.companyLogoUrl"
                     :alt="item.companyName"
+                    loading="lazy"
+                    decoding="async"
                     class="size-full object-cover"
                   />
                   <span v-else>

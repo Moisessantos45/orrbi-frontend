@@ -82,7 +82,12 @@ export const useCatalogStore = defineStore("catalog", () => {
     target: Ref<BaseDropdownOption[]>,
     errorMessage: string,
     params?: Record<string, unknown>,
+    force = false,
   ) => {
+    if (!force && !params && target.value.length > 0) {
+      return Result.ok(target.value);
+    }
+
     return await exec(() => apiPublic.get(endpoint, { params }), {
       mapper(res) {
         const extractedData = res.data?.data ?? [];

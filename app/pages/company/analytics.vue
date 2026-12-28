@@ -130,14 +130,13 @@
         >
           Sin postulaciones en el embudo todavía.
         </div>
-        <ClientOnly v-else>
-          <apexchart
-            type="bar"
-            height="300"
-            :options="funnelChartOptions"
-            :series="funnelSeries"
-          />
-        </ClientOnly>
+        <AtomsLazyApexChart
+          v-else
+          type="bar"
+          height="300"
+          :options="funnelChartOptions"
+          :series="funnelSeries"
+        />
       </div>
 
       <div class="ui-workspace-card space-y-3 p-5">
@@ -148,14 +147,13 @@
         >
           Sin vacantes registradas aún.
         </div>
-        <ClientOnly v-else>
-          <apexchart
-            type="donut"
-            height="300"
-            :options="offersStatusDonutOptions"
-            :series="companyOverview.offersByStatus.map((i) => i.count)"
-          />
-        </ClientOnly>
+        <AtomsLazyApexChart
+          v-else
+          type="donut"
+          height="300"
+          :options="offersStatusDonutOptions"
+          :series="companyOverview.offersByStatus.map((i) => i.count)"
+        />
       </div>
     </div>
 
@@ -213,14 +211,13 @@
       >
         No hay datos en el rango seleccionado.
       </div>
-      <ClientOnly v-else>
-        <apexchart
-          type="area"
-          height="320"
-          :options="trendsChartOptions"
-          :series="trendsSeries"
-        />
-      </ClientOnly>
+      <AtomsLazyApexChart
+        v-else
+        type="area"
+        height="320"
+        :options="trendsChartOptions"
+        :series="trendsSeries"
+      />
     </div>
   </div>
 </template>

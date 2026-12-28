@@ -20,6 +20,15 @@ export default defineNuxtRouteMiddleware(async (to) => {
   const requiresAuth =
     !isPublicRoute || to.meta.requiresAuth === true || allowedRoles.length > 0;
 
+  const isAuthOnlyPage = path === "/login" || path === "/register";
+
+  if (!requiresAuth && !isAuthOnlyPage) {
+    if (!authStore.authenticated && !authStore.loading) {
+      authStore.getSession();
+    }
+    return;
+  }
+
   if (!authStore.authenticated && !authStore.loading) {
     await authStore.getSession();
   }
@@ -33,7 +42,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
   }
 
   if (authStore.publicRoles.length === 0) {
-    await authStore.getPublicRoles();
+    authStore.getPublicRoles();
   }
 
   const profileIncomplete =
@@ -51,7 +60,6 @@ export default defineNuxtRouteMiddleware(async (to) => {
     return navigateTo(authStore.defaultHomeRoute);
   }
 
-  const isAuthOnlyPage = path === "/login" || path === "/register";
   if (isAuthOnlyPage) {
     return navigateTo(authStore.defaultHomeRoute);
   }

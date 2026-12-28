@@ -122,9 +122,12 @@
       </div>
     </div>
 
-    <div v-if="loading" class="py-14 text-center text-sm text-ink-muted">
-      Buscando vacantes...
-    </div>
+    <MoleculesListSkeleton
+      v-if="loading && publicOffers.length === 0"
+      variant="cards"
+      :count="6"
+      :columns="3"
+    />
 
     <div
       v-else-if="publicOffers.length === 0"
@@ -158,6 +161,8 @@
                 v-if="offer.companyLogoUrl"
                 :src="offer.companyLogoUrl"
                 :alt="offer.companyName"
+                loading="lazy"
+                decoding="async"
                 class="size-full object-cover"
               />
               <span v-else>{{ offer.companyName.slice(0, 2).toUpperCase() }}</span>

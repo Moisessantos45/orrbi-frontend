@@ -44,9 +44,11 @@
         </div>
       </div>
 
-      <div v-if="loading" class="py-10 text-center text-xs text-ink-muted">
-        Cargando empresas...
-      </div>
+      <MoleculesListSkeleton
+        v-if="loading && companies.length === 0"
+        variant="table"
+        :count="5"
+      />
 
       <div
         v-else-if="companies.length === 0"

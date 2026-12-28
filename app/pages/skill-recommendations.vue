@@ -79,14 +79,12 @@
           </div>
         </div>
 
-        <ClientOnly>
-          <apexchart
-            type="bar"
-            height="320"
-            :options="chartOptions"
-            :series="chartSeries"
-          />
-        </ClientOnly>
+        <AtomsLazyApexChart
+          type="bar"
+          height="320"
+          :options="chartOptions"
+          :series="chartSeries"
+        />
       </div>
 
       <div class="ui-workspace-card space-y-4 p-5">
