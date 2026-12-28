@@ -67,6 +67,15 @@ interface RegisterStaffCompanyPayload {
   externalNumber: string;
   sector: string;
   typeOrganization: string;
+  mission: string;
+  vision: string;
+  linkedinUrl: string;
+  responsibleFirstName: string;
+  responsibleLastName: string;
+  responsiblePhone: string;
+  responsibleEmail: string;
+  responsiblePosition: string;
+  responsibleLinkedin: string;
   approvalComment: string;
 }
 
@@ -140,6 +149,15 @@ const initialRegisterStaffCompanyState: RegisterStaffCompanyPayload = {
   externalNumber: "",
   sector: "",
   typeOrganization: "",
+  mission: "",
+  vision: "",
+  linkedinUrl: "",
+  responsibleFirstName: "",
+  responsibleLastName: "",
+  responsiblePhone: "",
+  responsibleEmail: "",
+  responsiblePosition: "",
+  responsibleLinkedin: "",
   approvalComment: "",
 };
 

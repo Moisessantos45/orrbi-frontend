@@ -107,6 +107,15 @@ const registerStaffCompanyToJson = (
     external_number: data.externalNumber.trim(),
     sector: data.sector.trim(),
     type_organization: data.typeOrganization.trim(),
+    mission: data.mission.trim(),
+    vision: data.vision.trim(),
+    linkedin_url: data.linkedinUrl.trim(),
+    responsible_first_name: data.responsibleFirstName.trim(),
+    responsible_last_name: data.responsibleLastName.trim(),
+    responsible_phone: data.responsiblePhone.trim(),
+    responsible_email: data.responsibleEmail.trim(),
+    responsible_position: data.responsiblePosition.trim(),
+    responsible_linkedin: data.responsibleLinkedin.trim(),
     approval_comment: data.approvalComment.trim(),
   };
 };

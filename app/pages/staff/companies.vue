@@ -58,7 +58,7 @@
       </div>
 
       <div v-else class="space-y-3">
-        <div class="hidden min-h-[26rem] max-h-[max(26rem,calc(100vh-17rem))] overflow-y-auto md:block">
+        <div class="hidden min-h-104 max-h-[max(26rem,calc(100vh-17rem))] overflow-y-auto md:block">
           <table class="w-full text-left text-xs">
             <thead class="sticky top-0 z-10 bg-surface">
               <tr class="border-b border-border text-[11px] uppercase tracking-wider text-ink-muted">
@@ -138,7 +138,7 @@
           </table>
         </div>
 
-        <div class="grid min-h-[22rem] max-h-[max(22rem,calc(100vh-17rem))] content-start grid-cols-1 gap-3 overflow-y-auto md:hidden">
+        <div class="grid min-h-88 max-h-[max(22rem,calc(100vh-17rem))] content-start grid-cols-1 gap-3 overflow-y-auto md:hidden">
           <div
             v-for="company in companies"
             :key="company.id"
@@ -321,12 +321,13 @@
       :hidden="createModalOpen"
       title="Registrar empresa directamente (Aprobada)"
       confirm-label="Registrar empresa"
-      width="700px"
+      width="760px"
       :disabled="subLoading"
       @cancel="createModalOpen = false"
       @confirm="handleRegisterCompany"
     >
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div class="max-h-[70vh] space-y-5 overflow-y-auto pr-1">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <MoleculesInputField
           id="directEmail"
           v-model="createForm.email"
@@ -503,6 +504,89 @@
             placeholder="Descripción de la empresa"
             class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm text-ink placeholder:text-ink-muted focus:border-brand-accent focus:outline-none"
           />
+        </div>
+
+        <MoleculesInputField
+          id="directLinkedin"
+          v-model="createForm.linkedinUrl"
+          label="LinkedIn de la empresa (opcional)"
+          type="url"
+          placeholder="https://linkedin.com/company/..."
+          class-name="sm:col-span-2"
+        />
+
+        <div>
+          <AtomsLabelAtom id="directMission" label="Misión (opcional)" />
+          <textarea
+            id="directMission"
+            v-model="createForm.mission"
+            rows="2"
+            placeholder="Misión de la empresa"
+            class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm text-ink placeholder:text-ink-muted focus:border-brand-accent focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <AtomsLabelAtom id="directVision" label="Visión (opcional)" />
+          <textarea
+            id="directVision"
+            v-model="createForm.vision"
+            rows="2"
+            placeholder="Visión de la empresa"
+            class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm text-ink placeholder:text-ink-muted focus:border-brand-accent focus:outline-none"
+          />
+        </div>
+        </div>
+
+        <div class="space-y-3 border-t border-border pt-4">
+          <p class="text-xs font-bold uppercase tracking-wider text-ink-muted">
+            Responsable de vinculación / RRHH (opcional)
+          </p>
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <MoleculesInputField
+              id="directRespFirst"
+              v-model="createForm.responsibleFirstName"
+              label="Nombre"
+              type="text"
+              placeholder="Carlos"
+            />
+            <MoleculesInputField
+              id="directRespLast"
+              v-model="createForm.responsibleLastName"
+              label="Apellido"
+              type="text"
+              placeholder="Ruiz"
+            />
+            <MoleculesInputField
+              id="directRespPos"
+              v-model="createForm.responsiblePosition"
+              label="Puesto"
+              type="text"
+              placeholder="Gerente de RRHH"
+            />
+            <MoleculesInputField
+              id="directRespPhone"
+              v-model="createForm.responsiblePhone"
+              label="Teléfono"
+              type="tel"
+              placeholder="6679998877"
+            />
+            <MoleculesInputField
+              id="directRespEmail"
+              v-model="createForm.responsibleEmail"
+              label="Correo"
+              type="email"
+              placeholder="rh@dominio.mx"
+            />
+            <MoleculesInputField
+              id="directRespLinkedin"
+              v-model="createForm.responsibleLinkedin"
+              label="LinkedIn"
+              type="url"
+              placeholder="https://linkedin.com/in/..."
+            />
+          </div>
         </div>
       </div>
     </MoleculesBaseModal>
