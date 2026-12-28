@@ -41,7 +41,7 @@
                 <th class="px-3 py-3 font-semibold">Rol</th>
                 <th class="px-3 py-3 font-semibold">Puesto / Campus</th>
                 <th class="px-3 py-3 font-semibold">Estatus</th>
-                <th class="px-3 py-3 text-right font-semibold">Cambiar estatus</th>
+                <th class="px-3 py-3 text-right font-semibold">Gestión de cuenta</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-border">
@@ -78,16 +78,40 @@
                   </span>
                 </td>
                 <td class="px-3 py-3">
-                  <div class="ml-auto w-44">
-                    <AtomsDynamicDropdown
-                      :model-value="member.status.name.toLowerCase()"
-                      :options="userStatusOptions"
-                      :disabled="subLoading"
-                      default-label="Estatus"
-                      rounded-class="rounded-xl"
-                      @change="(val) => handleStatusChange(member.authId, String(val))"
-                    />
+                  <div
+                    v-if="canManageMember(member)"
+                    class="flex items-center justify-end gap-2"
+                  >
+                    <div class="w-36">
+                      <AtomsDynamicDropdown
+                        :model-value="member.status.name.toLowerCase()"
+                        :options="userStatusOptions"
+                        :disabled="subLoading"
+                        default-label="Estatus"
+                        rounded-class="rounded-xl"
+                        @change="(val) => handleStatusChange(member.authId, String(val))"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      class="ui-btn-secondary h-9 px-2.5 text-xs"
+                      title="Cambiar contraseña"
+                      @click="openAccountAction(member, 'password')"
+                    >
+                      <KeyRound class="size-3.5 text-brand-primary" :stroke-width="2" />
+                    </button>
+                    <button
+                      type="button"
+                      class="ui-btn-secondary h-9 px-2.5 text-xs"
+                      title="Cambiar correo"
+                      @click="openAccountAction(member, 'email')"
+                    >
+                      <Mail class="size-3.5 text-brand-accent" :stroke-width="2" />
+                    </button>
                   </div>
+                  <p v-else class="text-right text-[11px] text-ink-muted">
+                    Sin permiso jerárquico
+                  </p>
                 </td>
               </tr>
             </tbody>
@@ -127,14 +151,38 @@
               </span>
             </div>
 
-            <AtomsDynamicDropdown
-              :model-value="member.status.name.toLowerCase()"
-              :options="userStatusOptions"
-              :disabled="subLoading"
-              default-label="Cambiar estatus"
-              rounded-class="rounded-xl"
-              @change="(val) => handleStatusChange(member.authId, String(val))"
-            />
+            <div v-if="canManageMember(member)" class="space-y-2">
+              <AtomsDynamicDropdown
+                :model-value="member.status.name.toLowerCase()"
+                :options="userStatusOptions"
+                :disabled="subLoading"
+                default-label="Cambiar estatus"
+                rounded-class="rounded-xl"
+                @change="(val) => handleStatusChange(member.authId, String(val))"
+              />
+
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  class="ui-btn-secondary h-9 flex-1 text-xs"
+                  @click="openAccountAction(member, 'password')"
+                >
+                  <KeyRound class="size-3.5 text-brand-primary" :stroke-width="2" />
+                  Contraseña
+                </button>
+                <button
+                  type="button"
+                  class="ui-btn-secondary h-9 flex-1 text-xs"
+                  @click="openAccountAction(member, 'email')"
+                >
+                  <Mail class="size-3.5 text-brand-accent" :stroke-width="2" />
+                  Correo
+                </button>
+              </div>
+            </div>
+            <p v-else class="text-[11px] text-ink-muted">
+              Sin permiso jerárquico para modificar esta cuenta.
+            </p>
           </div>
         </div>
       </div>
@@ -225,11 +273,19 @@
         </div>
       </div>
     </MoleculesBaseModal>
+
+    <StaffAccountActionsModals
+      :mode="accountActionMode"
+      :auth-id="accountTarget?.authId ?? 0"
+      :target-label="accountTargetLabel"
+      :current-email="accountTarget?.email || ''"
+      @close="accountActionMode = null"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { UserPlus } from "lucide-vue-next";
+import { KeyRound, Mail, UserPlus } from "lucide-vue-next";
 import { useToast } from "vue-toastification";
 
 definePageMeta({
@@ -243,11 +299,32 @@ const authStore = useAuthStore();
 const staffStore = useStaffStore();
 const catalogStore = useCatalogStore();
 
-const { internalRoles } = storeToRefs(authStore);
+const { internalRoles, currentRoleName } = storeToRefs(authStore);
 const { users, loading, subLoading } = storeToRefs(staffStore);
 const { positions, campuses } = storeToRefs(catalogStore);
 
 const modalOpen = ref(false);
+const accountActionMode = ref<"password" | "email" | null>(null);
+const accountTarget = ref<StaffProfile | null>(null);
+
+const accountTargetLabel = computed(() => {
+  if (!accountTarget.value) return "";
+  return (
+    `${accountTarget.value.firstName} ${accountTarget.value.lastName}`.trim() ||
+    accountTarget.value.email
+  );
+});
+
+const canManageMember = (member: StaffProfile) =>
+  canManageUserAccount(currentRoleName.value, member.role.name);
+
+const openAccountAction = (
+  member: StaffProfile,
+  mode: "password" | "email",
+) => {
+  accountTarget.value = member;
+  accountActionMode.value = mode;
+};
 const form = reactive<RegisterStaffPayload>(
   structuredClone(initialRegisterStaffState),
 );
@@ -262,10 +339,16 @@ const userStatusOptions: DropdownOption[] = [
 ];
 
 const internalRoleOptions = computed<DropdownOption[]>(() =>
-  internalRoles.value.map((r) => ({
-    id: r.label.trim().toLowerCase(),
-    label: r.label,
-  })),
+  internalRoles.value
+    .filter((r) => {
+      const roleName = r.label.trim().toLowerCase();
+      if (currentRoleName.value === "admin") return true;
+      return roleName !== "admin";
+    })
+    .map((r) => ({
+      id: r.label.trim().toLowerCase(),
+      label: r.label,
+    })),
 );
 
 const positionOptions = computed(() =>

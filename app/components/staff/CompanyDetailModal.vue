@@ -226,12 +226,69 @@
         :loading="transparencyLoading"
         :transparency="companyTransparency"
       />
+
+      <div
+        v-if="company.createdById && canManageOwner"
+        class="rounded-2xl border border-border bg-surface p-4 space-y-3"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+              Gestión de cuenta propietaria
+            </p>
+            <p class="mt-0.5 text-xs text-ink-secondary">
+              {{ company.createdByEmail || `Auth #${company.createdById}` }}
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="w-44">
+            <AtomsDynamicDropdown
+              v-model="ownerStatus"
+              :options="ownerStatusOptions"
+              :disabled="subLoading"
+              default-label="Cambiar estatus"
+              rounded-class="rounded-xl"
+              @change="handleOwnerStatusChange"
+            />
+          </div>
+
+          <button
+            type="button"
+            class="ui-btn-secondary h-9 px-3 text-xs"
+            @click="ownerActionMode = 'password'"
+          >
+            <KeyRound class="size-3.5 text-brand-primary" :stroke-width="2" />
+            Cambiar contraseña
+          </button>
+
+          <button
+            type="button"
+            class="ui-btn-secondary h-9 px-3 text-xs"
+            @click="ownerActionMode = 'email'"
+          >
+            <Mail class="size-3.5 text-brand-accent" :stroke-width="2" />
+            Cambiar correo
+          </button>
+        </div>
+      </div>
     </div>
+
+    <StaffAccountActionsModals
+      :mode="ownerActionMode"
+      :auth-id="company?.createdById ?? 0"
+      :target-label="company?.commercialName || 'Cuenta propietaria'"
+      :current-email="company?.createdByEmail || ''"
+      @close="ownerActionMode = null"
+      @updated="handleOwnerUpdated"
+    />
   </MoleculesBaseModal>
 </template>
 
 <script setup lang="ts">
-import { Building2 } from "lucide-vue-next";
+import { Building2, KeyRound, Mail } from "lucide-vue-next";
+import { useToast } from "vue-toastification";
 
 const props = defineProps<{
   open: boolean;
@@ -243,14 +300,57 @@ const emit = defineEmits<{
   close: [];
 }>();
 
+const toast = useToast();
+const authStore = useAuthStore();
+const staffStore = useStaffStore();
 const postulationStore = usePostulationStore();
+const { currentRoleName } = storeToRefs(authStore);
+const { subLoading } = storeToRefs(staffStore);
 const { companyTransparency, transparencyLoading } =
   storeToRefs(postulationStore);
+
+const ownerActionMode = ref<"password" | "email" | null>(null);
+const ownerStatus = ref("");
+
+const ownerStatusOptions: DropdownOption[] = [
+  { id: "habilitado", label: "Habilitado" },
+  { id: "inhabilitado", label: "Inhabilitado" },
+  { id: "pausado", label: "Pausado" },
+  { id: "pendiente", label: "Pendiente" },
+  { id: "en_proceso", label: "En proceso" },
+];
+
+const canManageOwner = computed(() =>
+  canManageUserAccount(currentRoleName.value, "company"),
+);
+
+const handleOwnerStatusChange = async () => {
+  if (!props.company?.createdById || !ownerStatus.value) return;
+  const res = await staffStore.updateUserStatus(
+    props.company.createdById,
+    ownerStatus.value,
+  );
+  if (res.isSuccess) {
+    toast.success(res.getMessage || "Estatus de cuenta actualizado.");
+  } else {
+    toast.error(res.getError?.msg || "No se pudo actualizar el estatus.");
+  }
+};
+
+const handleOwnerUpdated = async (payload: {
+  mode: "password" | "email";
+  newEmail?: string;
+}) => {
+  if (payload.mode === "email" && props.company?.id) {
+    await staffStore.getCompanyById(props.company.id);
+  }
+};
 
 watch(
   () => [props.open, props.company?.id] as const,
   ([isOpen, companyId]) => {
     if (isOpen && companyId) {
+      ownerStatus.value = "";
       postulationStore.getCompanyTransparency(companyId);
     }
   },

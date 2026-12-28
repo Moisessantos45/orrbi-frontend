@@ -111,7 +111,27 @@ const registerStaffCompanyToJson = (
   };
 };
 
+const roleHierarchyRank = (role: string): number => {
+  const normalized = (role || "").trim().toLowerCase();
+  if (normalized === "admin") return 3;
+  if (normalized === "manager") return 2;
+  if (normalized === "coordinator") return 1;
+  return 0;
+};
+
+const canManageUserAccount = (
+  actorRole: string,
+  targetRole: string,
+): boolean => {
+  const actor = (actorRole || "").trim().toLowerCase();
+  const target = (targetRole || "").trim().toLowerCase();
+  if (!actor || !target) return false;
+  if (actor === "admin") return true;
+  return roleHierarchyRank(actor) > roleHierarchyRank(target);
+};
+
 export {
+  canManageUserAccount,
   mapperStaffCompanyDetail,
   mapperStaffCompanyListItem,
   mapperStaffProfile,

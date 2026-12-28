@@ -142,7 +142,44 @@ export const useStaffStore = defineStore("staff", () => {
       },
     );
 
-    if (result.isSuccess) {
+    if (result.isSuccess && users.value.length > 0) {
+      await getUsers();
+    }
+
+    return result;
+  };
+
+  const updateUserPassword = async (authId: number, newPassword: string) => {
+    return await execSub(
+      () =>
+        apiAuth.patch(`/staff/users/${authId}/password`, {
+          new_password: newPassword,
+        }),
+      {
+        mapper: (res) =>
+          res.data?.message ?? "Contraseña actualizada exitosamente.",
+        onSuccess: () => {},
+        onError: (_) => {},
+      },
+    );
+  };
+
+  const updateUserEmail = async (authId: number, newEmail: string) => {
+    const result = await execSub(
+      () =>
+        apiAuth.patch(`/staff/users/${authId}/email`, {
+          new_email: newEmail.trim(),
+        }),
+      {
+        mapper: (res) =>
+          res.data?.message ??
+          "Correo actualizado exitosamente; se envió un enlace de confirmación al nuevo correo.",
+        onSuccess: () => {},
+        onError: (_) => {},
+      },
+    );
+
+    if (result.isSuccess && users.value.length > 0) {
       await getUsers();
     }
 
@@ -273,6 +310,8 @@ export const useStaffStore = defineStore("staff", () => {
     getUserById,
     registerStaff,
     updateUserStatus,
+    updateUserPassword,
+    updateUserEmail,
     getCompanies,
     getCompanyById,
     registerCompany,
