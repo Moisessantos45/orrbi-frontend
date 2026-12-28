@@ -245,6 +245,25 @@ export const useStaffStore = defineStore("staff", () => {
     return result;
   };
 
+  const updateCompany = async (
+    id: number,
+    payload: UpdateStaffCompanyPayload,
+  ) => {
+    return await execSub(
+      () =>
+        apiAuth.patch(
+          `/staff/companies/${id}`,
+          updateStaffCompanyToJson(payload),
+        ),
+      {
+        mapper: (res) =>
+          res.data?.message ?? "Empresa actualizada exitosamente.",
+        onSuccess: () => {},
+        onError: (_) => {},
+      },
+    );
+  };
+
   const reviewCompany = async (
     id: number,
     statusName: string,
@@ -315,6 +334,7 @@ export const useStaffStore = defineStore("staff", () => {
     getCompanies,
     getCompanyById,
     registerCompany,
+    updateCompany,
     reviewCompany,
     getCompanyApprovalLogs,
   };

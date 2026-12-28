@@ -111,6 +111,14 @@
                     <button
                       type="button"
                       class="ui-btn-secondary h-8 px-3 text-xs"
+                      @click="openEditModal(company)"
+                    >
+                      <Pencil class="size-3.5" :stroke-width="1.8" />
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      class="ui-btn-secondary h-8 px-3 text-xs"
                       @click="openLogsModal(company)"
                     >
                       <History class="size-3.5" :stroke-width="1.8" />
@@ -172,6 +180,14 @@
               <button
                 type="button"
                 class="ui-btn-secondary h-9 flex-1 text-xs"
+                @click="openEditModal(company)"
+              >
+                <Pencil class="size-3.5" :stroke-width="1.8" />
+                Editar
+              </button>
+              <button
+                type="button"
+                class="ui-btn-secondary h-9 flex-1 text-xs"
                 @click="openLogsModal(company)"
               >
                 <History class="size-3.5" :stroke-width="1.8" />
@@ -202,6 +218,14 @@
       :loading="detailLoading"
       :company="companyDetail"
       @close="detailModalOpen = false"
+    />
+
+    <StaffEditCompanyModal
+      :open="editModalOpen"
+      :loading-detail="detailLoading"
+      :company="companyDetail"
+      @close="editModalOpen = false"
+      @saved="staffStore.getCompanies()"
     />
 
     <MoleculesBaseModal
@@ -486,7 +510,7 @@
 </template>
 
 <script setup lang="ts">
-import { Building2, Eye, History } from "lucide-vue-next";
+import { Building2, Eye, History, Pencil } from "lucide-vue-next";
 import { useToast } from "vue-toastification";
 
 definePageMeta({
@@ -531,6 +555,7 @@ const reviewStatus = ref("en_revision");
 const reviewComment = ref("");
 
 const detailModalOpen = ref(false);
+const editModalOpen = ref(false);
 const logsModalOpen = ref(false);
 const createModalOpen = ref(false);
 const createForm = reactive<RegisterStaffCompanyPayload>(
@@ -654,6 +679,17 @@ const openDetailModal = async (company: StaffCompanyListItem) => {
   if (!result.isSuccess) {
     toast.error(
       result.getError?.msg || "No se pudo cargar el detalle de la empresa.",
+    );
+  }
+};
+
+const openEditModal = async (company: StaffCompanyListItem) => {
+  selectedCompany.value = company;
+  editModalOpen.value = true;
+  const result = await staffStore.getCompanyById(company.id);
+  if (!result.isSuccess) {
+    toast.error(
+      result.getError?.msg || "No se pudo cargar la información de la empresa.",
     );
   }
 };

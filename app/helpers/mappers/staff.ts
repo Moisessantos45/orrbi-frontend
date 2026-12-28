@@ -111,6 +111,39 @@ const registerStaffCompanyToJson = (
   };
 };
 
+const updateStaffCompanyToJson = (
+  data: UpdateStaffCompanyPayload,
+): Record<string, unknown> => {
+  const payload: Record<string, unknown> = {
+    commercial_name: data.commercialName.trim(),
+    legal_name: data.legalName.trim(),
+    tax_id: data.taxId.trim(),
+    description: data.description.trim(),
+    phone: data.phone.trim(),
+    company_email: data.companyEmail.trim(),
+    website: data.website.trim(),
+    street: data.street.trim(),
+    external_number: data.externalNumber.trim(),
+    sector: data.sector.trim(),
+    type_organization: data.typeOrganization.trim(),
+    mission: data.mission.trim(),
+    vision: data.vision.trim(),
+    linkedin_url: data.linkedinUrl.trim(),
+    responsible_first_name: data.responsibleFirstName.trim(),
+    responsible_last_name: data.responsibleLastName.trim(),
+    responsible_phone: data.responsiblePhone.trim(),
+    responsible_email: data.responsibleEmail.trim(),
+    responsible_position: data.responsiblePosition.trim(),
+    responsible_linkedin: data.responsibleLinkedin.trim(),
+  };
+
+  if (data.countryId > 0) payload.country_id = data.countryId;
+  if (data.stateId > 0) payload.state_id = data.stateId;
+  if (data.cityId > 0) payload.city_id = data.cityId;
+
+  return payload;
+};
+
 const roleHierarchyRank = (role: string): number => {
   const normalized = (role || "").trim().toLowerCase();
   if (normalized === "admin") return 3;
@@ -138,4 +171,5 @@ export {
   registerStaffCompanyToJson,
   registerStaffToJson,
   staffProfileToJson,
+  updateStaffCompanyToJson,
 };

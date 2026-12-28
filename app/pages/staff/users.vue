@@ -340,11 +340,9 @@ const userStatusOptions: DropdownOption[] = [
 
 const internalRoleOptions = computed<DropdownOption[]>(() =>
   internalRoles.value
-    .filter((r) => {
-      const roleName = r.label.trim().toLowerCase();
-      if (currentRoleName.value === "admin") return true;
-      return roleName !== "admin";
-    })
+    .filter((r) =>
+      canManageUserAccount(currentRoleName.value, r.label.trim().toLowerCase()),
+    )
     .map((r) => ({
       id: r.label.trim().toLowerCase(),
       label: r.label,

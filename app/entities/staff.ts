@@ -70,6 +70,32 @@ interface RegisterStaffCompanyPayload {
   approvalComment: string;
 }
 
+interface UpdateStaffCompanyPayload {
+  commercialName: string;
+  legalName: string;
+  taxId: string;
+  description: string;
+  phone: string;
+  companyEmail: string;
+  website: string;
+  countryId: number;
+  stateId: number;
+  cityId: number;
+  street: string;
+  externalNumber: string;
+  sector: string;
+  typeOrganization: string;
+  mission: string;
+  vision: string;
+  linkedinUrl: string;
+  responsibleFirstName: string;
+  responsibleLastName: string;
+  responsiblePhone: string;
+  responsibleEmail: string;
+  responsiblePosition: string;
+  responsibleLinkedin: string;
+}
+
 const initialStaffProfileState: StaffProfile = {
   id: undefined,
   authId: 0,
@@ -117,6 +143,32 @@ const initialRegisterStaffCompanyState: RegisterStaffCompanyPayload = {
   approvalComment: "",
 };
 
+const initialUpdateStaffCompanyState: UpdateStaffCompanyPayload = {
+  commercialName: "",
+  legalName: "",
+  taxId: "",
+  description: "",
+  phone: "",
+  companyEmail: "",
+  website: "",
+  countryId: 0,
+  stateId: 0,
+  cityId: 0,
+  street: "",
+  externalNumber: "",
+  sector: "",
+  typeOrganization: "",
+  mission: "",
+  vision: "",
+  linkedinUrl: "",
+  responsibleFirstName: "",
+  responsibleLastName: "",
+  responsiblePhone: "",
+  responsibleEmail: "",
+  responsiblePosition: "",
+  responsibleLinkedin: "",
+};
+
 const initialStaffCompanyDetailState: StaffCompanyDetail = {
   ...initialCompanyProfileState,
   createdByEmail: "",
@@ -136,6 +188,7 @@ export {
   initialStaffCompanyDetailState,
   initialStaffCompanyPagination,
   initialStaffProfileState,
+  initialUpdateStaffCompanyState,
 };
 export type {
   RegisterStaffCompanyPayload,
@@ -144,4 +197,5 @@ export type {
   StaffCompanyListItem,
   StaffCompanyPagination,
   StaffProfile,
+  UpdateStaffCompanyPayload,
 };
