@@ -415,6 +415,26 @@
         />
       </div>
 
+      <label
+        for="candReceiveRecommendations"
+        class="flex cursor-pointer items-start gap-3 rounded-2xl border border-border bg-surface p-4 transition-colors hover:border-brand-accent/70"
+      >
+        <input
+          id="candReceiveRecommendations"
+          v-model="form.receiveRecommendations"
+          type="checkbox"
+          class="mt-0.5 size-4 shrink-0 cursor-pointer rounded border-border accent-brand-primary"
+        />
+        <div class="space-y-0.5">
+          <p class="text-xs font-semibold text-ink">
+            Recibir recomendaciones de vacantes por correo
+          </p>
+          <p class="text-[11px] leading-relaxed text-ink-muted">
+            Enviaremos periódicamente un resumen con las 3 vacantes más compatibles con tu perfil (sin repetir vacantes ya recomendadas ni postuladas).
+          </p>
+        </div>
+      </label>
+
       <div class="flex justify-end pt-2">
         <button
           type="submit"

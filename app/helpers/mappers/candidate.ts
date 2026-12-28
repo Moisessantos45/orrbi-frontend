@@ -57,6 +57,7 @@ const mapperCandidateProfile = (
     preferredModalityId: getNullableNumber(data.preferred_modality_id),
     preferredJobTypeId: getNullableNumber(data.preferred_job_type_id),
     expectedSalary: getNullableNumber(data.expected_salary),
+    receiveRecommendations: getBoolean(data.receive_recommendations, false),
     academicProfile,
   };
 };
@@ -85,6 +86,7 @@ const candidateProfileToJson = (
     preferred_modality_id: profile.preferredModalityId || null,
     preferred_job_type_id: profile.preferredJobTypeId || null,
     expected_salary: profile.expectedSalary || null,
+    receive_recommendations: Boolean(profile.receiveRecommendations),
   };
 
   if (includeAcademic && profile.academicProfile) {

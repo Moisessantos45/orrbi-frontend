@@ -40,6 +40,7 @@ interface CandidateProfile {
   preferredModalityId: number | null;
   preferredJobTypeId: number | null;
   expectedSalary: number | null;
+  receiveRecommendations: boolean;
   academicProfile: AcademicProfile | null;
 }
 
@@ -111,6 +112,7 @@ const initialCandidateProfileState: CandidateProfile = {
   preferredModalityId: null,
   preferredJobTypeId: null,
   expectedSalary: null,
+  receiveRecommendations: false,
   academicProfile: null,
 };
 
