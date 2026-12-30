@@ -130,7 +130,7 @@
         class="hidden overflow-hidden rounded-2xl border border-border bg-surface lg:block"
       >
         <div
-          class="min-h-[26rem] max-h-[max(26rem,calc(100vh-17rem))] overflow-y-auto"
+          class="min-h-104 max-h-[max(26rem,calc(100vh-17rem))] overflow-y-auto"
         >
           <table class="w-full border-collapse text-left text-xs">
             <thead
@@ -156,7 +156,7 @@
                 </td>
 
                 <td class="px-4 py-3">
-                  <p class="max-w-[14rem] truncate font-semibold text-ink">
+                  <p class="max-w-56 truncate font-semibold text-ink">
                     {{ item.email || "Sin correo" }}
                   </p>
                   <p class="text-[11px] text-ink-muted">
@@ -219,7 +219,7 @@
       </div>
 
       <div
-        class="grid min-h-[22rem] max-h-[max(22rem,calc(100vh-17rem))] grid-cols-1 content-start gap-3 overflow-y-auto lg:hidden"
+        class="grid min-h-88 max-h-[max(22rem,calc(100vh-17rem))] grid-cols-1 content-start gap-3 overflow-y-auto lg:hidden"
       >
         <div
           v-for="item in loginLogs"
