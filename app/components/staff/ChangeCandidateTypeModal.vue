@@ -1,14 +1,24 @@
 <template>
   <MoleculesBaseModal
     :hidden="open"
-    :title="`Cambiar tipo: ${candidateLabel}`"
+    :title="candidateDetail ? `Cambiar tipo: ${candidateLabel}` : 'Cambiar tipo de candidato'"
     confirm-label="Guardar cambio"
     width="560px"
-    :disabled="subLoading || !canSubmit"
+    :disabled="subLoading || candidateDetailLoading || !canSubmit"
     @cancel="emit('close')"
     @confirm="handleSubmit"
   >
-    <div v-if="candidate" class="max-h-[72vh] space-y-4 overflow-y-auto pr-1 text-xs">
+    <div
+      v-if="candidateDetailLoading"
+      class="py-12 text-center text-xs text-ink-muted"
+    >
+      Cargando ficha del candidato...
+    </div>
+
+    <div
+      v-else-if="candidateDetail"
+      class="max-h-[72vh] space-y-4 overflow-y-auto pr-1 text-xs"
+    >
       <div
         class="rounded-xl border border-tag-yellow-border bg-tag-yellow-bg/60 p-3 text-tag-yellow-fg"
       >
@@ -21,7 +31,7 @@
             Tipo actual
           </span>
           <span class="mt-0.5 block text-sm font-semibold text-ink">
-            {{ candidateTypeLabel(candidate.candidateType) }}
+            {{ candidateTypeLabel(candidateDetail.candidateType) }}
           </span>
         </div>
 
@@ -155,7 +165,6 @@ import { useToast } from "vue-toastification";
 
 const props = defineProps<{
   open: boolean;
-  candidate: StaffCandidateDetail | null;
 }>();
 
 const emit = defineEmits<{
@@ -167,7 +176,8 @@ const toast = useToast();
 const staffStore = useStaffStore();
 const catalogStore = useCatalogStore();
 
-const { subLoading } = storeToRefs(staffStore);
+const { candidateDetail, candidateDetailLoading, subLoading } =
+  storeToRefs(staffStore);
 const { campuses, faculties, careers } = storeToRefs(catalogStore);
 
 const targetType = ref("");
@@ -179,9 +189,10 @@ const academicForm = reactive<StaffCandidateAcademicInput>(
 );
 
 const candidateLabel = computed(() => {
-  if (!props.candidate) return "";
-  const full = `${props.candidate.firstName} ${props.candidate.lastName}`.trim();
-  return full || props.candidate.email;
+  if (!candidateDetail.value) return "";
+  const full =
+    `${candidateDetail.value.firstName} ${candidateDetail.value.lastName}`.trim();
+  return full || candidateDetail.value.email;
 });
 
 const allTypes: DropdownOption[] = [
@@ -191,15 +202,17 @@ const allTypes: DropdownOption[] = [
 ];
 
 const targetTypeOptions = computed<DropdownOption[]>(() => {
-  const current = (props.candidate?.candidateType || "").trim().toLowerCase();
+  const current = (candidateDetail.value?.candidateType || "")
+    .trim()
+    .toLowerCase();
   return allTypes.filter((item) => item.id !== current);
 });
 
 const requiresAcademicInput = computed(() => {
-  if (!props.candidate) return false;
+  if (!candidateDetail.value) return false;
   const needsAcademic =
     targetType.value === "student" || targetType.value === "graduate";
-  return needsAcademic && !props.candidate.academicProfile;
+  return needsAcademic && !candidateDetail.value.academicProfile;
 });
 
 const campusOptions = computed(() =>
@@ -215,7 +228,11 @@ const careerOptions = computed(() =>
 );
 
 const canSubmit = computed(() => {
-  if (!props.candidate || !props.candidate.fullProfile || !targetType.value) {
+  if (
+    !candidateDetail.value ||
+    !candidateDetail.value.fullProfile ||
+    !targetType.value
+  ) {
     return false;
   }
   if (targetType.value === "graduate") {
@@ -241,34 +258,37 @@ const handleFacultyChange = async (value: string | number | null) => {
   await catalogStore.getCareers(facultyId);
 };
 
-watch(
-  () => props.open,
-  async (isOpen) => {
-    if (!isOpen || !props.candidate) return;
-    targetType.value = String(targetTypeOptions.value[0]?.id ?? "");
-    graduationYearInput.value = props.candidate.academicProfile?.graduationYear
-      ? String(props.candidate.academicProfile.graduationYear)
-      : "";
-    semesterInput.value = props.candidate.academicProfile?.semester
-      ? String(props.candidate.academicProfile.semester)
-      : "";
-    notes.value = "";
-    Object.assign(
-      academicForm,
-      structuredClone(initialStaffCandidateAcademicInput),
-    );
+const syncFromDetail = async () => {
+  if (!props.open || !candidateDetail.value) return;
+  targetType.value = String(targetTypeOptions.value[0]?.id ?? "");
+  graduationYearInput.value = candidateDetail.value.academicProfile?.graduationYear
+    ? String(candidateDetail.value.academicProfile.graduationYear)
+    : "";
+  semesterInput.value = candidateDetail.value.academicProfile?.semester
+    ? String(candidateDetail.value.academicProfile.semester)
+    : "";
+  notes.value = "";
+  Object.assign(
+    academicForm,
+    structuredClone(initialStaffCandidateAcademicInput),
+  );
 
-    if (!props.candidate.academicProfile) {
-      await Promise.all([
-        catalogStore.getCampuses(),
-        catalogStore.getFaculties(),
-      ]);
-    }
-  },
-);
+  if (!candidateDetail.value.academicProfile) {
+    await Promise.all([
+      catalogStore.getCampuses(),
+      catalogStore.getFaculties(),
+    ]);
+  }
+};
+
+watch([() => props.open, candidateDetail], async ([isOpen, detail]) => {
+  if (isOpen && detail) {
+    await syncFromDetail();
+  }
+});
 
 const handleSubmit = async () => {
-  if (!props.candidate) return;
+  if (!candidateDetail.value) return;
 
   if (!targetType.value) {
     toast.error("Selecciona el nuevo tipo de candidato.");
@@ -319,7 +339,7 @@ const handleSubmit = async () => {
     };
   }
 
-  const res = await staffStore.changeCandidateType(props.candidate.authId, {
+  const res = await staffStore.changeCandidateType(candidateDetail.value.authId, {
     targetType: targetType.value,
     graduationYear,
     semester,

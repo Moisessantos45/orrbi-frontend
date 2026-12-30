@@ -340,7 +340,6 @@
 
     <StaffChangeCandidateTypeModal
       :open="changeTypeModalOpen"
-      :candidate="candidateDetail"
       @close="changeTypeModalOpen = false"
       @updated="handleCandidateTypeUpdated"
     />
@@ -539,16 +538,10 @@ const openDetailModal = async (item: StaffCandidateListItem) => {
   await staffStore.getCandidateById(item.authId);
 };
 
-const openChangeTypeFromRow = async (item: StaffCandidateListItem) => {
+const openChangeTypeFromRow = (item: StaffCandidateListItem) => {
   if (!item.fullProfile) return;
-  const res = await staffStore.getCandidateById(item.authId);
-  if (res.isSuccess) {
-    changeTypeModalOpen.value = true;
-  } else {
-    toast.error(
-      res.getError?.msg || "No se pudo cargar la ficha del candidato.",
-    );
-  }
+  changeTypeModalOpen.value = true;
+  staffStore.getCandidateById(item.authId);
 };
 
 const openChangeTypeFromDetail = () => {

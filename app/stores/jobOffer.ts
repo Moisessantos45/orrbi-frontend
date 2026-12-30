@@ -22,6 +22,9 @@ export const useJobOfferStore = defineStore("jobOffer", () => {
   const currentOffer = ref<JobOfferDetail>(
     structuredClone(initialJobOfferDetailState),
   );
+  const offerEditor = reactive<JobOfferFormPayload>(
+    structuredClone(initialJobOfferFormState),
+  );
   const offerDetail = ref<JobOfferDetail | null>(null);
   const offerSkills = ref<JobOfferSkill[]>([]);
   const offerLanguages = ref<JobOfferLanguage[]>([]);
@@ -89,6 +92,29 @@ export const useJobOfferStore = defineStore("jobOffer", () => {
       },
       onSuccess: (data) => {
         currentOffer.value = data;
+      },
+      onError: (_) => {},
+    });
+  };
+
+  const resetOfferEditor = () => {
+    Object.assign(offerEditor, structuredClone(initialJobOfferFormState));
+  };
+
+  const loadJobOfferForEdit = async (id: number) => {
+    resetOfferEditor();
+    const client = getOptionalAuthClient();
+    return await execDetail(() => client.get(`/job-offers/${id}`), {
+      mapper(res) {
+        const extractedData = res.data?.data ?? null;
+        if (!extractedData) {
+          throw new Error("No se encontró la vacante.");
+        }
+        return mapperJobOfferDetail(extractedData);
+      },
+      onSuccess: (data) => {
+        currentOffer.value = data;
+        Object.assign(offerEditor, mapperJobOfferDetailToFormPayload(data));
       },
       onError: (_) => {},
     });
@@ -467,6 +493,7 @@ export const useJobOfferStore = defineStore("jobOffer", () => {
     staffOffers,
     staffPaginated,
     currentOffer,
+    offerEditor,
     offerDetail,
     offerSkills,
     offerLanguages,
@@ -482,6 +509,8 @@ export const useJobOfferStore = defineStore("jobOffer", () => {
     suggestLoading,
     similarLoading,
     viabilityLoading,
+    resetOfferEditor,
+    loadJobOfferForEdit,
     getPublicJobOffers,
     getJobOfferById,
     getOfferDetailById,

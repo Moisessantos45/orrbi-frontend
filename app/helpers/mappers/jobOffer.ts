@@ -255,10 +255,40 @@ const mapperJobOfferViability = (
   };
 };
 
+const mapperJobOfferDetailToFormPayload = (
+  detail: JobOfferDetail,
+): JobOfferFormPayload => {
+  return {
+    jobModalityId: detail.modality.id,
+    jobTypeId: detail.jobType.id,
+    title: detail.title,
+    description: detail.description,
+    salaryMin: detail.salaryMin,
+    salaryMax: detail.salaryMax,
+    salaryCurrency: detail.salaryCurrency || "MXN",
+    salaryPeriod: detail.salaryPeriod || "monthly",
+    showSalary: detail.showSalary,
+    startTime: detail.startTime,
+    endTime: detail.endTime,
+    vacancies: detail.vacancies || 1,
+    forStudents: detail.forStudents,
+    forGraduates: detail.forGraduates,
+    forExternals: detail.forExternals,
+    latitude: detail.latitude,
+    longitude: detail.longitude,
+    responsibilities: detail.responsibilities,
+    skillsRequired: detail.skillsRequired,
+    benefits: detail.benefits,
+    publicationDate: detail.publicationDate,
+    expirationDate: detail.expirationDate,
+  };
+};
+
 export {
   jobOfferToJson,
   mapperJobOfferApprovalLog,
   mapperJobOfferDetail,
+  mapperJobOfferDetailToFormPayload,
   mapperJobOfferLanguage,
   mapperJobOfferListItem,
   mapperJobOfferSkill,

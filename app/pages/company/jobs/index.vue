@@ -159,11 +159,18 @@
       :title="editingOfferId ? 'Editar vacante' : 'Nueva vacante'"
       :confirm-label="editingOfferId ? 'Guardar cambios' : 'Crear vacante'"
       width="740px"
-      :disabled="subLoading"
+      :disabled="subLoading || detailLoading"
       @cancel="formModalOpen = false"
       @confirm="handleSaveOffer"
     >
-      <div class="space-y-4">
+      <div
+        v-if="detailLoading"
+        class="py-12 text-center text-xs text-ink-muted"
+      >
+        Cargando detalle de la vacante...
+      </div>
+
+      <div v-else class="space-y-4">
         <div
           v-if="editingWasPublished"
           class="rounded-xl border border-tag-yellow-border bg-tag-yellow-bg p-3 text-xs text-tag-yellow-fg"
@@ -788,6 +795,7 @@ const {
   logsPagination,
   loading,
   subLoading,
+  detailLoading,
   suggestLoading,
   viabilityLoading,
 } = storeToRefs(jobOfferStore);
@@ -805,9 +813,7 @@ let searchTimer: ReturnType<typeof setTimeout>;
 const formModalOpen = ref(false);
 const editingOfferId = ref<number | null>(null);
 const editingWasPublished = ref(false);
-const form = reactive<JobOfferFormPayload>(
-  structuredClone(initialJobOfferFormState),
-);
+const form = jobOfferStore.offerEditor;
 const salaryMinInput = ref<string | number>("");
 const salaryMaxInput = ref<string | number>("");
 const vacanciesInput = ref<string | number>(1);
@@ -942,15 +948,19 @@ watch(
   { deep: true },
 );
 
+const syncNumericInputsFromEditor = () => {
+  salaryMinInput.value = form.salaryMin ?? "";
+  salaryMaxInput.value = form.salaryMax ?? "";
+  vacanciesInput.value = form.vacancies || 1;
+  latitudeInput.value = form.latitude ?? "";
+  longitudeInput.value = form.longitude ?? "";
+};
+
 const openCreateModal = () => {
   editingOfferId.value = null;
   editingWasPublished.value = false;
-  Object.assign(form, structuredClone(initialJobOfferFormState));
-  salaryMinInput.value = "";
-  salaryMaxInput.value = "";
-  vacanciesInput.value = 1;
-  latitudeInput.value = "";
-  longitudeInput.value = "";
+  jobOfferStore.resetOfferEditor();
+  syncNumericInputsFromEditor();
   draftSkills.value = [];
   evaluateReport.value = null;
   formModalOpen.value = true;
@@ -1045,48 +1055,18 @@ const removeDraftSkill = (skillId: number) => {
   draftSkills.value = draftSkills.value.filter((s) => s.skillId !== skillId);
 };
 
-const openEditModal = async (offer: JobOfferListItem) => {
+watch(detailLoading, (isLoading) => {
+  if (!isLoading && formModalOpen.value && editingOfferId.value) {
+    syncNumericInputsFromEditor();
+  }
+});
+
+const openEditModal = (offer: JobOfferListItem) => {
   editingOfferId.value = offer.id;
   editingWasPublished.value = offer.statusName.toLowerCase() === "publicada";
-  const res = await jobOfferStore.getJobOfferById(offer.id);
-  if (!res.isSuccess) {
-    toast.error("No se pudo cargar el detalle de la vacante.");
-    return;
-  }
-
-  const d = currentOffer.value;
-  Object.assign(form, {
-    jobModalityId: d.modality.id,
-    jobTypeId: d.jobType.id,
-    title: d.title,
-    description: d.description,
-    salaryMin: d.salaryMin,
-    salaryMax: d.salaryMax,
-    salaryCurrency: d.salaryCurrency || "MXN",
-    salaryPeriod: d.salaryPeriod || "monthly",
-    showSalary: d.showSalary,
-    startTime: d.startTime,
-    endTime: d.endTime,
-    vacancies: d.vacancies || 1,
-    forStudents: d.forStudents,
-    forGraduates: d.forGraduates,
-    forExternals: d.forExternals,
-    latitude: d.latitude,
-    longitude: d.longitude,
-    responsibilities: d.responsibilities,
-    skillsRequired: d.skillsRequired,
-    benefits: d.benefits,
-    publicationDate: d.publicationDate,
-    expirationDate: d.expirationDate,
-  });
-
-  salaryMinInput.value = d.salaryMin ?? "";
-  salaryMaxInput.value = d.salaryMax ?? "";
-  vacanciesInput.value = d.vacancies || 1;
-  latitudeInput.value = d.latitude ?? "";
-  longitudeInput.value = d.longitude ?? "";
   evaluateReport.value = null;
   formModalOpen.value = true;
+  jobOfferStore.loadJobOfferForEdit(offer.id);
 };
 
 const handleSaveOffer = async () => {
