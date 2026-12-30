@@ -254,6 +254,7 @@ import {
   Bookmark,
   Briefcase,
   Building2,
+  ClipboardCheck,
   ClipboardList,
   Database,
   FileCode2,
@@ -282,6 +283,7 @@ const authStore = useAuthStore();
 const candidateStore = useCandidateStore();
 const companyStore = useCompanyStore();
 const staffStore = useStaffStore();
+const formStore = useFormStore();
 const cvStore = useCvStore();
 const analyticsStore = useAnalyticsStore();
 
@@ -316,6 +318,7 @@ const navItems = computed<NavItem[]>(() => {
       { label: "Explorar vacantes", to: "/jobs", icon: Search },
       { label: "Guardadas", to: "/saved", icon: Bookmark },
       { label: "Mis postulaciones", to: "/applications", icon: ClipboardList },
+      { label: "Formularios", to: "/forms", icon: ClipboardCheck },
       { label: "Qué aprender", to: "/skill-recommendations", icon: GraduationCap },
       { label: "Editor CV", to: "/cv-editor", icon: FileCode2 },
       { label: "Mi perfil", to: "/profile", icon: UserIcon },
@@ -327,6 +330,7 @@ const navItems = computed<NavItem[]>(() => {
     return [
       { label: "Analíticas", to: "/company/analytics", icon: BarChart3 },
       { label: "Mis vacantes", to: "/company/jobs", icon: Briefcase },
+      { label: "Formularios", to: "/forms", icon: ClipboardCheck },
       { label: "Reclutadores", to: "/company/members", icon: Users },
       { label: "Historial", to: "/company/approval-logs", icon: History },
       { label: "Mi empresa", to: "/profile", icon: Building2 },
@@ -339,6 +343,7 @@ const navItems = computed<NavItem[]>(() => {
       { label: "Analíticas", to: "/staff/analytics", icon: BarChart3 },
       { label: "Empresas", to: "/staff/companies", icon: Building2 },
       { label: "Candidatos", to: "/staff/candidates", icon: GraduationCap },
+      { label: "Formularios", to: "/staff/forms", icon: ClipboardCheck },
       { label: "Vacantes", to: "/staff/jobs", icon: Briefcase },
       { label: "Mi perfil", to: "/profile", icon: UserIcon },
       { label: "Seguridad", to: "/security", icon: ShieldCheck },
@@ -350,6 +355,7 @@ const navItems = computed<NavItem[]>(() => {
       { label: "Analíticas", to: "/staff/analytics", icon: BarChart3 },
       { label: "Empresas", to: "/staff/companies", icon: Building2 },
       { label: "Candidatos", to: "/staff/candidates", icon: GraduationCap },
+      { label: "Formularios", to: "/staff/forms", icon: ClipboardCheck },
       { label: "Vacantes", to: "/staff/jobs", icon: Briefcase },
       { label: "Personal", to: "/staff/users", icon: Users },
       { label: "Catálogos", to: "/staff/catalogs", icon: Database },
@@ -422,6 +428,7 @@ async function handleLogout() {
   candidateStore.resetState();
   companyStore.resetState();
   staffStore.resetState();
+  formStore.resetState();
   cvStore.resetState();
   analyticsStore.resetState();
   navigateTo("/");

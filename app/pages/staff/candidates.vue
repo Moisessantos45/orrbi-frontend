@@ -24,7 +24,7 @@
         <input
           v-model="searchInput"
           type="text"
-          class="ui-input w-full pl-10 text-xs"
+          class="ui-input-pill pl-10 text-xs"
           placeholder="Buscar por matrícula, correo o nombre..."
           @input="onSearchInput"
         />

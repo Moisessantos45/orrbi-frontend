@@ -142,7 +142,7 @@
           v-model="notes"
           rows="3"
           maxlength="1000"
-          class="ui-input w-full resize-none py-2.5 text-xs"
+          class="ui-input-pill h-auto resize-none py-2.5 text-xs"
           placeholder="Ej. Constancia de egreso validada en oficina de vinculación"
         />
       </div>
