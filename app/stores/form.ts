@@ -14,11 +14,45 @@ export const useFormStore = defineStore("form", () => {
     structuredClone(initialStaffFormPagination),
   );
   const currentForm = ref<FormDetail | null>(null);
+  const formEditor = ref<SaveFormPayload>(structuredClone(initialSaveFormState));
   const submissions = ref<FormSubmissionItem[]>([]);
   const submissionsPagination = reactive<Pagination>(
     structuredClone(initialPaginationState),
   );
   const analytics = ref<FormAnalytics | null>(null);
+
+  const resetFormEditor = () => {
+    const defaultFormTypeId = catalogs.value.formTypes[0]?.id ?? 0;
+    const defaultQuestionType = catalogs.value.questionTypes[0];
+    const defaultQuestionTypeId = defaultQuestionType?.id ?? 0;
+    const needsOptions =
+      defaultQuestionType?.code === "single_choice" ||
+      defaultQuestionType?.code === "multiple_choice";
+
+    formEditor.value = {
+      ...structuredClone(initialSaveFormState),
+      formTypeId: defaultFormTypeId,
+      questions:
+        defaultQuestionTypeId > 0
+          ? [
+              {
+                questionTypeId: defaultQuestionTypeId,
+                prompt: "",
+                helpText: "",
+                isRequired: true,
+                order: 1,
+                active: true,
+                options: needsOptions
+                  ? [
+                      { optionText: "", order: 1, active: true },
+                      { optionText: "", order: 2, active: true },
+                    ]
+                  : [],
+              },
+            ]
+          : [],
+    };
+  };
 
   const resetState = () => {
     catalogs.value = structuredClone(initialFormCatalogsState);
@@ -26,6 +60,7 @@ export const useFormStore = defineStore("form", () => {
     staffForms.value = [];
     Object.assign(staffPaginated, structuredClone(initialStaffFormPagination));
     currentForm.value = null;
+    formEditor.value = structuredClone(initialSaveFormState);
     submissions.value = [];
     Object.assign(
       submissionsPagination,
@@ -146,6 +181,7 @@ export const useFormStore = defineStore("form", () => {
 
   const getStaffFormById = async (id: number) => {
     currentForm.value = null;
+    formEditor.value = structuredClone(initialSaveFormState);
     return await execDetail(() => apiAuth.get(`/staff/forms/${id}`), {
       mapper(res) {
         const extractedData = res.data?.data ?? null;
@@ -156,6 +192,7 @@ export const useFormStore = defineStore("form", () => {
       },
       onSuccess: (data) => {
         currentForm.value = data;
+        formEditor.value = mapperFormDetailToSavePayload(data);
       },
       onError: (_) => {},
     });
@@ -283,6 +320,7 @@ export const useFormStore = defineStore("form", () => {
     staffForms,
     staffPaginated,
     currentForm,
+    formEditor,
     submissions,
     submissionsPagination,
     analytics,
@@ -293,6 +331,7 @@ export const useFormStore = defineStore("form", () => {
     submissionsLoading,
     analyticsLoading,
     actionLoading,
+    resetFormEditor,
     resetState,
     getCatalogs,
     getMyForms,

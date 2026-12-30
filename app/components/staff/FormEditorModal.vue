@@ -4,23 +4,30 @@
     :title="isEdit ? 'Editar formulario' : 'Nuevo formulario'"
     :confirm-label="isEdit ? 'Guardar cambios' : 'Crear formulario'"
     width="820px"
-    :disabled="actionLoading"
+    :disabled="actionLoading || detailLoading"
     @cancel="emit('close')"
     @confirm="handleSubmit"
   >
-    <div class="max-h-[74vh] space-y-5 overflow-y-auto pr-1 text-xs">
+    <div
+      v-if="detailLoading"
+      class="py-12 text-center text-xs text-ink-muted"
+    >
+      Cargando formulario...
+    </div>
+
+    <div v-else class="max-h-[74vh] space-y-5 overflow-y-auto pr-1 text-xs">
       <div
         v-if="hasExistingSubmissions"
         class="rounded-xl border border-tag-yellow-border bg-tag-yellow-bg/60 p-3 text-tag-yellow-fg"
       >
-        Este formulario ya tiene {{ formDetail?.submissionsCount }} respuestas registradas. Las preguntas y opciones existentes no se pueden eliminar, pero puedes editar su texto, desactivarlas o agregar nuevas.
+        Este formulario ya tiene {{ formEditor.submissionsCount }} respuestas registradas. Las preguntas y opciones existentes no se pueden eliminar, pero puedes editar su texto, desactivarlas o agregar nuevas.
       </div>
 
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div class="sm:col-span-2">
           <MoleculesInputField
             id="formTitle"
-            v-model="form.title"
+            v-model="formEditor.title"
             label="Título del formulario"
             required
             placeholder="Ej. Encuesta de seguimiento de egresados 2026"
@@ -32,7 +39,7 @@
             Tipo de formulario *
           </label>
           <AtomsDynamicDropdown
-            v-model="form.formTypeId"
+            v-model="formEditor.formTypeId"
             :options="formTypeOptions"
             placeholder="Selecciona un tipo"
           />
@@ -43,7 +50,7 @@
             Estatus inicial
           </label>
           <AtomsDynamicDropdown
-            v-model="form.statusName"
+            v-model="formEditor.statusName"
             :options="initialStatusOptions"
             placeholder="Selecciona estatus"
           />
@@ -58,7 +65,7 @@
           </label>
           <textarea
             id="formDescription"
-            v-model="form.description"
+            v-model="formEditor.description"
             rows="2"
             class="ui-input-pill h-auto resize-none py-2.5 text-xs"
             placeholder="Propósito e instrucciones generales del formulario..."
@@ -74,7 +81,7 @@
           </label>
           <input
             id="formStartsAt"
-            v-model="startsAtLocal"
+            v-model="formEditor.startsAt"
             type="datetime-local"
             class="ui-input-pill text-xs"
           />
@@ -89,7 +96,7 @@
           </label>
           <input
             id="formEndsAt"
-            v-model="endsAtLocal"
+            v-model="formEditor.endsAt"
             type="datetime-local"
             class="ui-input-pill text-xs"
           />
@@ -103,7 +110,7 @@
         <div class="flex flex-wrap gap-4">
           <label class="flex cursor-pointer items-center gap-2 text-xs text-ink">
             <input
-              v-model="form.forStudents"
+              v-model="formEditor.forStudents"
               type="checkbox"
               class="accent-brand-primary"
             />
@@ -111,7 +118,7 @@
           </label>
           <label class="flex cursor-pointer items-center gap-2 text-xs text-ink">
             <input
-              v-model="form.forGraduates"
+              v-model="formEditor.forGraduates"
               type="checkbox"
               class="accent-brand-primary"
             />
@@ -119,7 +126,7 @@
           </label>
           <label class="flex cursor-pointer items-center gap-2 text-xs text-ink">
             <input
-              v-model="form.forExternals"
+              v-model="formEditor.forExternals"
               type="checkbox"
               class="accent-brand-primary"
             />
@@ -127,7 +134,7 @@
           </label>
           <label class="flex cursor-pointer items-center gap-2 text-xs text-ink">
             <input
-              v-model="form.forCompanies"
+              v-model="formEditor.forCompanies"
               type="checkbox"
               class="accent-brand-primary"
             />
@@ -135,7 +142,7 @@
           </label>
           <label class="flex cursor-pointer items-center gap-2 text-xs text-ink">
             <input
-              v-model="form.allowMultiple"
+              v-model="formEditor.allowMultiple"
               type="checkbox"
               class="accent-brand-primary"
             />
@@ -147,7 +154,7 @@
       <div class="space-y-3">
         <div class="flex items-center justify-between gap-2">
           <p class="text-xs font-bold text-ink">
-            Preguntas ({{ form.questions.length }})
+            Preguntas ({{ formEditor.questions.length }})
           </p>
           <button
             type="button"
@@ -160,14 +167,14 @@
         </div>
 
         <div
-          v-if="form.questions.length === 0"
+          v-if="formEditor.questions.length === 0"
           class="rounded-2xl border border-dashed border-border bg-canvas py-8 text-center text-xs text-ink-muted"
         >
           Agrega al menos una pregunta para guardar el formulario.
         </div>
 
         <div
-          v-for="(question, qIdx) in form.questions"
+          v-for="(question, qIdx) in formEditor.questions"
           :key="qIdx"
           class="space-y-3 rounded-2xl border border-border bg-surface p-4"
           :class="!question.active ? 'opacity-65' : ''"
@@ -190,7 +197,7 @@
               <button
                 type="button"
                 class="ui-btn-secondary size-7 p-0 disabled:opacity-40"
-                :disabled="qIdx === form.questions.length - 1"
+                :disabled="qIdx === formEditor.questions.length - 1"
                 title="Bajar"
                 @click="moveQuestion(qIdx, 1)"
               >
@@ -330,7 +337,6 @@ import { useToast } from "vue-toastification";
 
 const props = defineProps<{
   open: boolean;
-  formDetail: FormDetail | null;
 }>();
 
 const emit = defineEmits<{
@@ -340,15 +346,12 @@ const emit = defineEmits<{
 
 const toast = useToast();
 const formStore = useFormStore();
-const { catalogs, actionLoading } = storeToRefs(formStore);
+const { catalogs, formEditor, detailLoading, actionLoading } =
+  storeToRefs(formStore);
 
-const form = reactive<SaveFormPayload>(structuredClone(initialSaveFormState));
-const startsAtLocal = ref("");
-const endsAtLocal = ref("");
-
-const isEdit = computed(() => Boolean(props.formDetail && props.formDetail.id > 0));
+const isEdit = computed(() => Boolean(formEditor.value.id && formEditor.value.id > 0));
 const hasExistingSubmissions = computed(
-  () => Boolean(props.formDetail && props.formDetail.submissionsCount > 0),
+  () => Boolean(formEditor.value.submissionsCount && formEditor.value.submissionsCount > 0),
 );
 
 const formTypeOptions = computed<DropdownOption[]>(() =>
@@ -385,30 +388,15 @@ const questionNeedsOptions = (typeId: number) => {
   return code === "single_choice" || code === "multiple_choice";
 };
 
-const toDatetimeLocal = (iso: string) => {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-};
-
-const toIsoString = (localValue: string) => {
-  if (!localValue.trim()) return "";
-  const d = new Date(localValue);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toISOString();
-};
-
 const addQuestion = () => {
   const defaultTypeId = catalogs.value.questionTypes[0]?.id ?? 0;
   const needsOpts = questionNeedsOptions(defaultTypeId);
-  form.questions.push({
+  formEditor.value.questions.push({
     questionTypeId: defaultTypeId,
     prompt: "",
     helpText: "",
     isRequired: true,
-    order: form.questions.length + 1,
+    order: formEditor.value.questions.length + 1,
     active: true,
     options: needsOpts
       ? [
@@ -420,20 +408,20 @@ const addQuestion = () => {
 };
 
 const removeQuestion = (index: number) => {
-  form.questions.splice(index, 1);
+  formEditor.value.questions.splice(index, 1);
 };
 
 const moveQuestion = (index: number, delta: number) => {
   const target = index + delta;
-  if (target < 0 || target >= form.questions.length) return;
-  const [moved] = form.questions.splice(index, 1);
+  if (target < 0 || target >= formEditor.value.questions.length) return;
+  const [moved] = formEditor.value.questions.splice(index, 1);
   if (moved) {
-    form.questions.splice(target, 0, moved);
+    formEditor.value.questions.splice(target, 0, moved);
   }
 };
 
 const onQuestionTypeChange = (qIdx: number) => {
-  const question = form.questions[qIdx];
+  const question = formEditor.value.questions[qIdx];
   if (!question) return;
   if (questionNeedsOptions(question.questionTypeId)) {
     if (question.options.length === 0) {
@@ -448,7 +436,7 @@ const onQuestionTypeChange = (qIdx: number) => {
 };
 
 const addOption = (qIdx: number) => {
-  const question = form.questions[qIdx];
+  const question = formEditor.value.questions[qIdx];
   if (!question) return;
   question.options.push({
     optionText: "",
@@ -458,7 +446,7 @@ const addOption = (qIdx: number) => {
 };
 
 const removeOption = (qIdx: number, oIdx: number) => {
-  const question = form.questions[qIdx];
+  const question = formEditor.value.questions[qIdx];
   if (!question) return;
   question.options.splice(oIdx, 1);
 };
@@ -468,61 +456,25 @@ watch(
   async (isOpen) => {
     if (!isOpen) return;
     await formStore.getCatalogs();
-
-    if (props.formDetail && props.formDetail.id > 0) {
-      form.formTypeId = props.formDetail.formTypeId;
-      form.statusName = props.formDetail.statusName;
-      form.title = props.formDetail.title;
-      form.description = props.formDetail.description;
-      form.forStudents = props.formDetail.forStudents;
-      form.forGraduates = props.formDetail.forGraduates;
-      form.forExternals = props.formDetail.forExternals;
-      form.forCompanies = props.formDetail.forCompanies;
-      form.allowMultiple = props.formDetail.allowMultiple;
-      startsAtLocal.value = toDatetimeLocal(props.formDetail.startsAt);
-      endsAtLocal.value = toDatetimeLocal(props.formDetail.endsAt);
-      form.questions = props.formDetail.questions.map((q) => ({
-        id: q.id,
-        questionTypeId: q.questionTypeId,
-        prompt: q.prompt,
-        helpText: q.helpText,
-        isRequired: q.isRequired,
-        order: q.order,
-        active: q.active,
-        options: q.options.map((o) => ({
-          id: o.id,
-          optionText: o.optionText,
-          order: o.order,
-          active: o.active,
-        })),
-      }));
-    } else {
-      Object.assign(form, structuredClone(initialSaveFormState));
-      form.formTypeId = catalogs.value.formTypes[0]?.id ?? 0;
-      form.statusName = "borrador";
-      startsAtLocal.value = "";
-      endsAtLocal.value = "";
-      addQuestion();
-    }
   },
 );
 
 const handleSubmit = async () => {
-  if (form.title.trim().length < 3) {
+  if (formEditor.value.title.trim().length < 3) {
     toast.error("El título debe tener al menos 3 caracteres.");
     return;
   }
-  if (form.formTypeId <= 0) {
+  if (formEditor.value.formTypeId <= 0) {
     toast.error("Selecciona un tipo de formulario.");
     return;
   }
-  if (form.questions.length === 0) {
+  if (formEditor.value.questions.length === 0) {
     toast.error("Agrega al menos una pregunta.");
     return;
   }
 
-  for (let i = 0; i < form.questions.length; i++) {
-    const q = form.questions[i];
+  for (let i = 0; i < formEditor.value.questions.length; i++) {
+    const q = formEditor.value.questions[i];
     if (!q) continue;
     if (!q.prompt.trim()) {
       toast.error(`Escribe el enunciado de la pregunta #${i + 1}.`);
@@ -543,15 +495,13 @@ const handleSubmit = async () => {
     }
   }
 
-  const payload: SaveFormPayload = {
-    ...JSON.parse(JSON.stringify(toRaw(form))),
-    startsAt: toIsoString(startsAtLocal.value),
-    endsAt: toIsoString(endsAtLocal.value),
-  };
+  const payload: SaveFormPayload = JSON.parse(
+    JSON.stringify(toRaw(formEditor.value)),
+  );
 
   const res =
-    isEdit.value && props.formDetail
-      ? await formStore.updateForm(props.formDetail.id, payload)
+    isEdit.value && payload.id
+      ? await formStore.updateForm(payload.id, payload)
       : await formStore.createForm(payload);
 
   if (res.isSuccess) {

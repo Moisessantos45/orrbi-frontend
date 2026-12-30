@@ -119,6 +119,8 @@ interface FormQuestionInput {
 }
 
 interface SaveFormPayload {
+  id?: number;
+  submissionsCount?: number;
   formTypeId: number;
   statusName: string;
   title: string;
@@ -254,6 +256,8 @@ const initialStaffFormPagination: StaffFormPagination = {
 };
 
 const initialSaveFormState: SaveFormPayload = {
+  id: 0,
+  submissionsCount: 0,
   formTypeId: 0,
   statusName: "borrador",
   title: "",

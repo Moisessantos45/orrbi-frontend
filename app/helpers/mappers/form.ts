@@ -135,6 +135,56 @@ const mapperMyFormItem = (data: Record<string, unknown>): MyFormItem => {
   };
 };
 
+const toDatetimeLocalInput = (iso: string): string => {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+const toIsoDateTime = (localValue: string): string => {
+  if (!localValue.trim()) return "";
+  const d = new Date(localValue);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toISOString();
+};
+
+const mapperFormDetailToSavePayload = (
+  detail: FormDetail,
+): SaveFormPayload => {
+  return {
+    id: detail.id,
+    submissionsCount: detail.submissionsCount,
+    formTypeId: detail.formTypeId,
+    statusName: detail.statusName,
+    title: detail.title,
+    description: detail.description,
+    forStudents: detail.forStudents,
+    forGraduates: detail.forGraduates,
+    forExternals: detail.forExternals,
+    forCompanies: detail.forCompanies,
+    allowMultiple: detail.allowMultiple,
+    startsAt: toDatetimeLocalInput(detail.startsAt),
+    endsAt: toDatetimeLocalInput(detail.endsAt),
+    questions: detail.questions.map((q) => ({
+      id: q.id,
+      questionTypeId: q.questionTypeId,
+      prompt: q.prompt,
+      helpText: q.helpText,
+      isRequired: q.isRequired,
+      order: q.order,
+      active: q.active,
+      options: q.options.map((o) => ({
+        id: o.id,
+        optionText: o.optionText,
+        order: o.order,
+        active: o.active,
+      })),
+    })),
+  };
+};
+
 const saveFormToJson = (
   payload: SaveFormPayload,
   includeStatus = true,
@@ -186,12 +236,14 @@ const saveFormToJson = (
     body.status_name = payload.statusName.trim();
   }
 
-  if (payload.startsAt.trim()) {
-    body.starts_at = payload.startsAt.trim();
+  const startsAtIso = toIsoDateTime(payload.startsAt);
+  if (startsAtIso) {
+    body.starts_at = startsAtIso;
   }
 
-  if (payload.endsAt.trim()) {
-    body.ends_at = payload.endsAt.trim();
+  const endsAtIso = toIsoDateTime(payload.endsAt);
+  if (endsAtIso) {
+    body.ends_at = endsAtIso;
   }
 
   return body;
@@ -407,6 +459,7 @@ export {
   mapperFormAnalytics,
   mapperFormCatalogs,
   mapperFormDetail,
+  mapperFormDetailToSavePayload,
   mapperFormSubmissionItem,
   mapperMyFormItem,
   mapperStaffFormListItem,

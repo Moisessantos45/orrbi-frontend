@@ -16,7 +16,6 @@
         </span>
 
         <button
-          v-if="isCoordinator"
           type="button"
           class="ui-btn-primary px-4 py-2 text-xs"
           @click="openCreateModal"
@@ -78,11 +77,7 @@
         No hay formularios registrados
       </p>
       <p class="mt-1 text-xs text-ink-muted">
-        {{
-          isCoordinator
-            ? "Crea el primer formulario institucional desde el botón superior."
-            : "Ajusta los filtros o espera a que un coordinador registre un formulario."
-        }}
+        Crea el primer formulario institucional desde el botón superior o ajusta los filtros.
       </p>
     </div>
 
@@ -91,7 +86,7 @@
         class="hidden overflow-hidden rounded-2xl border border-border bg-surface lg:block"
       >
         <div
-          class="min-h-[26rem] max-h-[max(26rem,calc(100vh-17rem))] overflow-y-auto"
+          class="min-h-104 max-h-[max(26rem,calc(100vh-17rem))] overflow-y-auto"
         >
           <table class="w-full border-collapse text-left text-xs">
             <thead
@@ -197,7 +192,7 @@
       </div>
 
       <div
-        class="grid min-h-[22rem] max-h-[max(22rem,calc(100vh-17rem))] grid-cols-1 content-start gap-3 overflow-y-auto lg:hidden"
+        class="grid min-h-88 max-h-[max(22rem,calc(100vh-17rem))] grid-cols-1 content-start gap-3 overflow-y-auto lg:hidden"
       >
         <div
           v-for="item in staffForms"
@@ -263,7 +258,6 @@
 
     <StaffFormEditorModal
       :open="editorModalOpen"
-      :form-detail="editingFormDetail"
       @close="editorModalOpen = false"
       @saved="handleFormSaved"
     />
@@ -298,11 +292,9 @@ definePageMeta({
 const route = useRoute();
 const router = useRouter();
 const toast = useToast();
-const authStore = useAuthStore();
 const formStore = useFormStore();
 const staffStore = useStaffStore();
 
-const { currentRoleName } = storeToRefs(authStore);
 const {
   catalogs,
   staffForms,
@@ -313,14 +305,11 @@ const {
 
 const searchInput = ref("");
 const editorModalOpen = ref(false);
-const editingFormDetail = ref<FormDetail | null>(null);
 const assignModalOpen = ref(false);
 const assignTarget = ref<StaffFormListItem | null>(null);
 
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
 const syncingFromRoute = ref(false);
-
-const isCoordinator = computed(() => currentRoleName.value === "coordinator");
 
 const formTypeFilterOptions = computed<DropdownOption[]>(() => [
   { id: 0, label: "Todos los tipos" },
@@ -409,18 +398,13 @@ const changePage = (page: number) => {
 };
 
 const openCreateModal = () => {
-  editingFormDetail.value = null;
+  formStore.resetFormEditor();
   editorModalOpen.value = true;
 };
 
-const openEditModal = async (item: StaffFormListItem) => {
-  const res = await formStore.getStaffFormById(item.id);
-  if (res.isSuccess && res.getData) {
-    editingFormDetail.value = res.getData;
-    editorModalOpen.value = true;
-  } else {
-    toast.error(res.getError?.msg || "No se pudo cargar el formulario.");
-  }
+const openEditModal = (item: StaffFormListItem) => {
+  editorModalOpen.value = true;
+  formStore.getStaffFormById(item.id);
 };
 
 const openAssignModal = (item: StaffFormListItem) => {

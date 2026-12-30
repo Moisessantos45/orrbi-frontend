@@ -291,7 +291,6 @@
 
     <StaffFormEditorModal
       :open="editorModalOpen"
-      :form-detail="currentForm"
       @close="editorModalOpen = false"
       @saved="refreshAll"
     />
@@ -408,10 +407,10 @@ const changeSubmissionsPage = async (page: number) => {
   await formStore.getFormSubmissions(formId.value, page, 10);
 };
 
-const openEditModal = async () => {
+const openEditModal = () => {
   if (formId.value <= 0) return;
-  await formStore.getStaffFormById(formId.value);
   editorModalOpen.value = true;
+  formStore.getStaffFormById(formId.value);
 };
 
 const refreshAll = async () => {
