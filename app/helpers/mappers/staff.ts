@@ -172,8 +172,158 @@ const canManageUserAccount = (
   return roleHierarchyRank(actor) > roleHierarchyRank(target);
 };
 
+const candidateTypeLabel = (candidateType: string): string => {
+  const normalized = (candidateType || "").trim().toLowerCase();
+  if (normalized === "student") return "Estudiante";
+  if (normalized === "graduate") return "Egresado";
+  if (normalized === "external") return "Externo";
+  return candidateType || "Sin tipo";
+};
+
+const mapperStaffCandidateAcademic = (
+  data: Record<string, unknown>,
+): StaffCandidateAcademic => {
+  return {
+    id: getNumber(data.id),
+    campusId: getNumber(data.campus_id),
+    campusName: getString(data.campus_name),
+    facultyId: getNumber(data.faculty_id),
+    facultyName: getString(data.faculty_name),
+    careerId: getNumber(data.career_id),
+    careerName: getString(data.career_name),
+    keyUnique: getString(data.key_unique),
+    semester: getNullableNumber(data.semester),
+    graduationYear: getNullableNumber(data.graduation_year),
+  };
+};
+
+const mapperStaffCandidateListItem = (
+  data: Record<string, unknown>,
+): StaffCandidateListItem => {
+  return {
+    authId: getNumber(data.auth_id),
+    candidateProfileId: getNumber(data.candidate_profile_id),
+    email: getString(data.email),
+    fullProfile: getBoolean(data.full_profile),
+    candidateType: getString(data.candidate_type),
+    firstName: getString(data.first_name),
+    lastName: getString(data.last_name),
+    keyUnique: getString(data.key_unique),
+    careerName: getString(data.career_name),
+    semester: getNullableNumber(data.semester),
+    graduationYear: getNullableNumber(data.graduation_year),
+    statusId: getNumber(data.status_id),
+    statusName: getString(data.status_name),
+    avatarUrl: getString(data.avatar_url),
+    createdAt: getString(data.created_at),
+  };
+};
+
+const mapperStaffCandidateDetail = (
+  data: Record<string, unknown>,
+): StaffCandidateDetail => {
+  const rawStatus =
+    data.status && typeof data.status === "object" && !Array.isArray(data.status)
+      ? mapperGeneric(data.status as Record<string, unknown>)
+      : { id: 0, name: "" };
+
+  const rawAcademic =
+    data.academic_profile &&
+    typeof data.academic_profile === "object" &&
+    !Array.isArray(data.academic_profile)
+      ? mapperStaffCandidateAcademic(
+          data.academic_profile as Record<string, unknown>,
+        )
+      : null;
+
+  return {
+    authId: getNumber(data.auth_id),
+    candidateProfileId: getNumber(data.candidate_profile_id),
+    email: getString(data.email),
+    fullProfile: getBoolean(data.full_profile),
+    emailConfirmed: getBoolean(data.email_confirmed),
+    candidateType: getString(data.candidate_type),
+    firstName: getString(data.first_name),
+    lastName: getString(data.last_name),
+    curp: getString(data.curp),
+    immigrationNumber: getString(data.immigration_number),
+    phone: getString(data.phone),
+    cellPhone: getString(data.cell_phone),
+    sex: getString(data.sex),
+    birthDate: getString(data.birth_date),
+    description: getString(data.description),
+    linkedinUrl: getString(data.linkedin_url),
+    countryId: getNullableNumber(data.country_id),
+    countryName: getString(data.country_name),
+    stateId: getNullableNumber(data.state_id),
+    stateName: getString(data.state_name),
+    cityId: getNullableNumber(data.city_id),
+    cityName: getString(data.city_name),
+    avatarUrl: getString(data.avatar_url),
+    curriculumVitaeUrl: getString(data.curriculum_vitae_url),
+    status: rawStatus,
+    academicProfile: rawAcademic,
+    createdAt: getString(data.created_at),
+    updatedAt: getString(data.updated_at),
+  };
+};
+
+const changeCandidateTypeToJson = (
+  data: ChangeCandidateTypePayload,
+): Record<string, unknown> => {
+  const payload: Record<string, unknown> = {
+    target_type: data.targetType.trim().toLowerCase(),
+  };
+
+  if (data.graduationYear !== null && data.graduationYear > 0) {
+    payload.graduation_year = data.graduationYear;
+  }
+
+  if (data.semester !== null && data.semester > 0) {
+    payload.semester = data.semester;
+  }
+
+  if (data.notes.trim()) {
+    payload.notes = data.notes.trim();
+  }
+
+  if (data.academic) {
+    payload.academic = {
+      campus_id: data.academic.campusId,
+      faculty_id: data.academic.facultyId,
+      career_id: data.academic.careerId,
+      key_unique: data.academic.keyUnique.trim(),
+    };
+  }
+
+  return payload;
+};
+
+const mapperStaffCandidateTypeLog = (
+  data: Record<string, unknown>,
+): StaffCandidateTypeLog => {
+  return {
+    id: getNumber(data.id),
+    authId: getNumber(data.auth_id),
+    fromType: getString(data.from_type),
+    toType: getString(data.to_type),
+    changedById: getNumber(data.changed_by_id),
+    changedByEmail: getString(data.changed_by_email),
+    changedByName: getString(data.changed_by_name),
+    graduationYear: getNullableNumber(data.graduation_year),
+    semester: getNullableNumber(data.semester),
+    notes: getString(data.notes),
+    createdAt: getString(data.created_at),
+  };
+};
+
 export {
   canManageUserAccount,
+  candidateTypeLabel,
+  changeCandidateTypeToJson,
+  mapperStaffCandidateDetail,
+  mapperStaffCandidateListItem,
+  mapperStaffCandidateTypeLog,
   mapperStaffCompanyDetail,
   mapperStaffCompanyListItem,
   mapperStaffProfile,

@@ -2,6 +2,11 @@ export const useStaffStore = defineStore("staff", () => {
   const { exec, loading } = useApiResult();
   const { exec: execSub, loading: subLoading } = useApiResult();
   const { exec: execDetail, loading: detailLoading } = useApiResult();
+  const { exec: execCandidates, loading: candidatesLoading } = useApiResult();
+  const { exec: execCandidateDetail, loading: candidateDetailLoading } =
+    useApiResult();
+  const { exec: execCandidateLogs, loading: candidateLogsLoading } =
+    useApiResult();
 
   const profile = ref<StaffProfile>(structuredClone(initialStaffProfileState));
   const users = ref<StaffProfile[]>([]);
@@ -14,6 +19,15 @@ export const useStaffStore = defineStore("staff", () => {
   const approvalLogsPagination = reactive<Pagination>(
     structuredClone(initialPaginationState),
   );
+  const candidates = ref<StaffCandidateListItem[]>([]);
+  const candidatesPaginated = reactive<StaffCandidatePagination>(
+    structuredClone(initialStaffCandidatePagination),
+  );
+  const candidateDetail = ref<StaffCandidateDetail | null>(null);
+  const candidateTypeLogs = ref<StaffCandidateTypeLog[]>([]);
+  const candidateTypeLogsPagination = reactive<Pagination>(
+    structuredClone(initialPaginationState),
+  );
 
   const resetState = () => {
     profile.value = structuredClone(initialStaffProfileState);
@@ -24,6 +38,17 @@ export const useStaffStore = defineStore("staff", () => {
     companyApprovalLogs.value = [];
     Object.assign(
       approvalLogsPagination,
+      structuredClone(initialPaginationState),
+    );
+    candidates.value = [];
+    Object.assign(
+      candidatesPaginated,
+      structuredClone(initialStaffCandidatePagination),
+    );
+    candidateDetail.value = null;
+    candidateTypeLogs.value = [];
+    Object.assign(
+      candidateTypeLogsPagination,
       structuredClone(initialPaginationState),
     );
   };
@@ -310,6 +335,125 @@ export const useStaffStore = defineStore("staff", () => {
     );
   };
 
+  const getCandidates = async () => {
+    const params: Record<string, unknown> = {
+      page: candidatesPaginated.page,
+      page_size: candidatesPaginated.pageSize,
+    };
+    if (candidatesPaginated.q.trim()) {
+      params.q = candidatesPaginated.q.trim();
+    }
+    if (candidatesPaginated.candidateType.trim()) {
+      params.candidate_type = candidatesPaginated.candidateType.trim();
+    }
+    if (candidatesPaginated.statusId > 0) {
+      params.status_id = candidatesPaginated.statusId;
+    }
+
+    return await execCandidates(
+      () => apiAuth.get("/staff/candidates", { params }),
+      {
+        mapper(res) {
+          const list = Array.isArray(res.data?.data) ? res.data.data : [];
+          const meta = res.data?.paginate
+            ? mapperPagination(res.data.paginate)
+            : structuredClone(initialPaginationState);
+          return {
+            items: list.map(mapperStaffCandidateListItem),
+            meta,
+          };
+        },
+        onSuccess: ({ items, meta }) => {
+          candidates.value = items;
+          Object.assign(candidatesPaginated, meta);
+        },
+        onError: (_) => {},
+      },
+    );
+  };
+
+  const getCandidateById = async (authId: number) => {
+    candidateDetail.value = null;
+    return await execCandidateDetail(
+      () => apiAuth.get(`/staff/candidates/${authId}`),
+      {
+        mapper(res) {
+          const extractedData = res.data?.data ?? null;
+          if (!extractedData) {
+            throw new Error("No se encontró el detalle del candidato.");
+          }
+          return mapperStaffCandidateDetail(extractedData);
+        },
+        onSuccess: (data) => {
+          candidateDetail.value = data;
+        },
+        onError: (_) => {},
+      },
+    );
+  };
+
+  const changeCandidateType = async (
+    authId: number,
+    payload: ChangeCandidateTypePayload,
+  ) => {
+    return await execSub(
+      () =>
+        apiAuth.patch(
+          `/staff/candidates/${authId}/type`,
+          changeCandidateTypeToJson(payload),
+        ),
+      {
+        mapper(res) {
+          const extractedData = res.data?.data ?? null;
+          return {
+            message:
+              res.data?.message ??
+              "Tipo de candidato actualizado exitosamente.",
+            detail: extractedData
+              ? mapperStaffCandidateDetail(extractedData)
+              : null,
+          };
+        },
+        onSuccess: ({ detail }) => {
+          if (detail) {
+            candidateDetail.value = detail;
+          }
+        },
+        onError: (_) => {},
+      },
+    );
+  };
+
+  const getCandidateTypeLogs = async (
+    authId: number,
+    page = 1,
+    pageSize = 10,
+  ) => {
+    return await execCandidateLogs(
+      () =>
+        apiAuth.get(`/staff/candidates/${authId}/type-logs`, {
+          params: { page, page_size: pageSize },
+        }),
+      {
+        mapper(res) {
+          const list = Array.isArray(res.data?.data) ? res.data.data : [];
+          const paginate = res.data?.paginate
+            ? mapperPagination(res.data.paginate)
+            : structuredClone(initialPaginationState);
+          return {
+            items: list.map(mapperStaffCandidateTypeLog),
+            paginate,
+          };
+        },
+        onSuccess: ({ items, paginate }) => {
+          candidateTypeLogs.value = items;
+          Object.assign(candidateTypeLogsPagination, paginate);
+        },
+        onError: (_) => {},
+      },
+    );
+  };
+
   return {
     profile,
     users,
@@ -318,9 +462,17 @@ export const useStaffStore = defineStore("staff", () => {
     paginated,
     companyApprovalLogs,
     approvalLogsPagination,
+    candidates,
+    candidatesPaginated,
+    candidateDetail,
+    candidateTypeLogs,
+    candidateTypeLogsPagination,
     loading,
     subLoading,
     detailLoading,
+    candidatesLoading,
+    candidateDetailLoading,
+    candidateLogsLoading,
     resetState,
     getProfile,
     updateProfile,
@@ -337,5 +489,9 @@ export const useStaffStore = defineStore("staff", () => {
     updateCompany,
     reviewCompany,
     getCompanyApprovalLogs,
+    getCandidates,
+    getCandidateById,
+    changeCandidateType,
+    getCandidateTypeLogs,
   };
 });

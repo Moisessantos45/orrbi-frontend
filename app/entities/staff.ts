@@ -200,17 +200,146 @@ const initialStaffCompanyPagination: StaffCompanyPagination = {
   search: "",
 };
 
+interface StaffCandidateAcademic {
+  id: number;
+  campusId: number;
+  campusName: string;
+  facultyId: number;
+  facultyName: string;
+  careerId: number;
+  careerName: string;
+  keyUnique: string;
+  semester: number | null;
+  graduationYear: number | null;
+}
+
+interface StaffCandidateListItem {
+  authId: number;
+  candidateProfileId: number;
+  email: string;
+  fullProfile: boolean;
+  candidateType: string;
+  firstName: string;
+  lastName: string;
+  keyUnique: string;
+  careerName: string;
+  semester: number | null;
+  graduationYear: number | null;
+  statusId: number;
+  statusName: string;
+  avatarUrl: string;
+  createdAt: string;
+}
+
+interface StaffCandidateDetail {
+  authId: number;
+  candidateProfileId: number;
+  email: string;
+  fullProfile: boolean;
+  emailConfirmed: boolean;
+  candidateType: string;
+  firstName: string;
+  lastName: string;
+  curp: string;
+  immigrationNumber: string;
+  phone: string;
+  cellPhone: string;
+  sex: string;
+  birthDate: string;
+  description: string;
+  linkedinUrl: string;
+  countryId: number | null;
+  countryName: string;
+  stateId: number | null;
+  stateName: string;
+  cityId: number | null;
+  cityName: string;
+  avatarUrl: string;
+  curriculumVitaeUrl: string;
+  status: BaseEntity;
+  academicProfile: StaffCandidateAcademic | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface StaffCandidatePagination extends Pagination {
+  q: string;
+  candidateType: string;
+  statusId: number;
+}
+
+interface StaffCandidateAcademicInput {
+  campusId: number;
+  facultyId: number;
+  careerId: number;
+  keyUnique: string;
+}
+
+interface ChangeCandidateTypePayload {
+  targetType: string;
+  graduationYear: number | null;
+  semester: number | null;
+  notes: string;
+  academic: StaffCandidateAcademicInput | null;
+}
+
+interface StaffCandidateTypeLog {
+  id: number;
+  authId: number;
+  fromType: string;
+  toType: string;
+  changedById: number;
+  changedByEmail: string;
+  changedByName: string;
+  graduationYear: number | null;
+  semester: number | null;
+  notes: string;
+  createdAt: string;
+}
+
+const initialStaffCandidatePagination: StaffCandidatePagination = {
+  ...initialPaginationState,
+  q: "",
+  candidateType: "",
+  statusId: 0,
+};
+
+const initialStaffCandidateAcademicInput: StaffCandidateAcademicInput = {
+  campusId: 0,
+  facultyId: 0,
+  careerId: 0,
+  keyUnique: "",
+};
+
+const initialChangeCandidateTypeState: ChangeCandidateTypePayload = {
+  targetType: "",
+  graduationYear: null,
+  semester: null,
+  notes: "",
+  academic: null,
+};
+
 export {
+  initialChangeCandidateTypeState,
   initialRegisterStaffCompanyState,
   initialRegisterStaffState,
+  initialStaffCandidateAcademicInput,
+  initialStaffCandidatePagination,
   initialStaffCompanyDetailState,
   initialStaffCompanyPagination,
   initialStaffProfileState,
   initialUpdateStaffCompanyState,
 };
 export type {
+  ChangeCandidateTypePayload,
   RegisterStaffCompanyPayload,
   RegisterStaffPayload,
+  StaffCandidateAcademic,
+  StaffCandidateAcademicInput,
+  StaffCandidateDetail,
+  StaffCandidateListItem,
+  StaffCandidatePagination,
+  StaffCandidateTypeLog,
   StaffCompanyDetail,
   StaffCompanyListItem,
   StaffCompanyPagination,

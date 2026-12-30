@@ -338,6 +338,7 @@ const navItems = computed<NavItem[]>(() => {
     return [
       { label: "Analíticas", to: "/staff/analytics", icon: BarChart3 },
       { label: "Empresas", to: "/staff/companies", icon: Building2 },
+      { label: "Candidatos", to: "/staff/candidates", icon: GraduationCap },
       { label: "Vacantes", to: "/staff/jobs", icon: Briefcase },
       { label: "Mi perfil", to: "/profile", icon: UserIcon },
       { label: "Seguridad", to: "/security", icon: ShieldCheck },
@@ -348,6 +349,7 @@ const navItems = computed<NavItem[]>(() => {
     return [
       { label: "Analíticas", to: "/staff/analytics", icon: BarChart3 },
       { label: "Empresas", to: "/staff/companies", icon: Building2 },
+      { label: "Candidatos", to: "/staff/candidates", icon: GraduationCap },
       { label: "Vacantes", to: "/staff/jobs", icon: Briefcase },
       { label: "Personal", to: "/staff/users", icon: Users },
       { label: "Catálogos", to: "/staff/catalogs", icon: Database },
