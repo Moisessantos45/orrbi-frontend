@@ -319,6 +319,40 @@ const initialChangeCandidateTypeState: ChangeCandidateTypePayload = {
   academic: null,
 };
 
+interface StaffLoginLogItem {
+  id: number;
+  authId: number | null;
+  email: string;
+  roleName: string;
+  platform: string;
+  ipAddress: string;
+  userAgent: string;
+  success: boolean;
+  failureReason: string;
+  createdAt: string;
+}
+
+interface StaffLoginLogPagination extends Pagination {
+  q: string;
+  role: string;
+  success: string;
+  platform: string;
+  from: string;
+  to: string;
+  authId: number;
+}
+
+const initialStaffLoginLogPagination: StaffLoginLogPagination = {
+  ...initialPaginationState,
+  q: "",
+  role: "",
+  success: "",
+  platform: "",
+  from: "",
+  to: "",
+  authId: 0,
+};
+
 export {
   initialChangeCandidateTypeState,
   initialRegisterStaffCompanyState,
@@ -327,6 +361,7 @@ export {
   initialStaffCandidatePagination,
   initialStaffCompanyDetailState,
   initialStaffCompanyPagination,
+  initialStaffLoginLogPagination,
   initialStaffProfileState,
   initialUpdateStaffCompanyState,
 };
@@ -343,6 +378,8 @@ export type {
   StaffCompanyDetail,
   StaffCompanyListItem,
   StaffCompanyPagination,
+  StaffLoginLogItem,
+  StaffLoginLogPagination,
   StaffProfile,
   UpdateStaffCompanyPayload,
 };

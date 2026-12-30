@@ -7,6 +7,7 @@ export const useStaffStore = defineStore("staff", () => {
     useApiResult();
   const { exec: execCandidateLogs, loading: candidateLogsLoading } =
     useApiResult();
+  const { exec: execLoginLogs, loading: loginLogsLoading } = useApiResult();
 
   const profile = ref<StaffProfile>(structuredClone(initialStaffProfileState));
   const users = ref<StaffProfile[]>([]);
@@ -27,6 +28,10 @@ export const useStaffStore = defineStore("staff", () => {
   const candidateTypeLogs = ref<StaffCandidateTypeLog[]>([]);
   const candidateTypeLogsPagination = reactive<Pagination>(
     structuredClone(initialPaginationState),
+  );
+  const loginLogs = ref<StaffLoginLogItem[]>([]);
+  const loginLogsPaginated = reactive<StaffLoginLogPagination>(
+    structuredClone(initialStaffLoginLogPagination),
   );
 
   const resetState = () => {
@@ -50,6 +55,11 @@ export const useStaffStore = defineStore("staff", () => {
     Object.assign(
       candidateTypeLogsPagination,
       structuredClone(initialPaginationState),
+    );
+    loginLogs.value = [];
+    Object.assign(
+      loginLogsPaginated,
+      structuredClone(initialStaffLoginLogPagination),
     );
   };
 
@@ -454,6 +464,55 @@ export const useStaffStore = defineStore("staff", () => {
     );
   };
 
+  const getLoginLogs = async () => {
+    const params: Record<string, unknown> = {
+      page: loginLogsPaginated.page,
+      page_size: loginLogsPaginated.pageSize,
+    };
+    if (loginLogsPaginated.q.trim()) {
+      params.q = loginLogsPaginated.q.trim();
+    }
+    if (loginLogsPaginated.role.trim()) {
+      params.role = loginLogsPaginated.role.trim();
+    }
+    if (loginLogsPaginated.success === "true" || loginLogsPaginated.success === "false") {
+      params.success = loginLogsPaginated.success;
+    }
+    if (loginLogsPaginated.platform.trim()) {
+      params.platform = loginLogsPaginated.platform.trim();
+    }
+    if (loginLogsPaginated.from.trim()) {
+      params.from = loginLogsPaginated.from.trim();
+    }
+    if (loginLogsPaginated.to.trim()) {
+      params.to = loginLogsPaginated.to.trim();
+    }
+    if (loginLogsPaginated.authId > 0) {
+      params.auth_id = loginLogsPaginated.authId;
+    }
+
+    return await execLoginLogs(
+      () => apiAuth.get("/staff/login-logs", { params }),
+      {
+        mapper(res) {
+          const list = Array.isArray(res.data?.data) ? res.data.data : [];
+          const meta = res.data?.paginate
+            ? mapperPagination(res.data.paginate)
+            : structuredClone(initialPaginationState);
+          return {
+            items: list.map(mapperStaffLoginLogItem),
+            meta,
+          };
+        },
+        onSuccess: ({ items, meta }) => {
+          loginLogs.value = items;
+          Object.assign(loginLogsPaginated, meta);
+        },
+        onError: (_) => {},
+      },
+    );
+  };
+
   return {
     profile,
     users,
@@ -467,12 +526,15 @@ export const useStaffStore = defineStore("staff", () => {
     candidateDetail,
     candidateTypeLogs,
     candidateTypeLogsPagination,
+    loginLogs,
+    loginLogsPaginated,
     loading,
     subLoading,
     detailLoading,
     candidatesLoading,
     candidateDetailLoading,
     candidateLogsLoading,
+    loginLogsLoading,
     resetState,
     getProfile,
     updateProfile,
@@ -493,5 +555,6 @@ export const useStaffStore = defineStore("staff", () => {
     getCandidateById,
     changeCandidateType,
     getCandidateTypeLogs,
+    getLoginLogs,
   };
 });

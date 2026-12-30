@@ -359,6 +359,7 @@ const navItems = computed<NavItem[]>(() => {
       { label: "Vacantes", to: "/staff/jobs", icon: Briefcase },
       { label: "Personal", to: "/staff/users", icon: Users },
       { label: "Catálogos", to: "/staff/catalogs", icon: Database },
+      { label: "Auditoría", to: "/staff/login-logs", icon: History },
       { label: "Mi perfil", to: "/profile", icon: UserIcon },
       { label: "Seguridad", to: "/security", icon: ShieldCheck },
     ];

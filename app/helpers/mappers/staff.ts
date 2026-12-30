@@ -317,15 +317,45 @@ const mapperStaffCandidateTypeLog = (
   };
 };
 
+const mapperStaffLoginLogItem = (
+  data: Record<string, unknown>,
+): StaffLoginLogItem => {
+  return {
+    id: getNumber(data.id),
+    authId: getNullableNumber(data.auth_id),
+    email: getString(data.email),
+    roleName: getString(data.role_name),
+    platform: getString(data.platform),
+    ipAddress: getString(data.ip_address),
+    userAgent: getString(data.user_agent),
+    success: getBoolean(data.success),
+    failureReason: getString(data.failure_reason),
+    createdAt: getString(data.created_at),
+  };
+};
+
+const loginFailureReasonLabel = (reason: string): string => {
+  const map: Record<string, string> = {
+    invalid_credentials: "Credenciales inválidas",
+    account_disabled: "Cuenta inhabilitada",
+    email_unconfirmed: "Correo sin confirmar",
+    invalid_2fa: "Código 2FA inválido",
+    invalid_pre_auth_session: "Sesión 2FA inválida",
+  };
+  return map[(reason || "").trim().toLowerCase()] ?? reason;
+};
+
 export {
   canManageUserAccount,
   candidateTypeLabel,
   changeCandidateTypeToJson,
+  loginFailureReasonLabel,
   mapperStaffCandidateDetail,
   mapperStaffCandidateListItem,
   mapperStaffCandidateTypeLog,
   mapperStaffCompanyDetail,
   mapperStaffCompanyListItem,
+  mapperStaffLoginLogItem,
   mapperStaffProfile,
   registerStaffCompanyToJson,
   registerStaffToJson,
